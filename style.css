@@ -5066,6 +5066,7 @@ body{
 
 
 /* Perfil público — presentación del coach sin tarjeta */
+.public-profile-heading .public-player-coach-badge[hidden]{display:none!important;}
 .public-profile-heading .public-player-coach-badge{
   display:flex;
   align-items:center;
