@@ -797,6 +797,32 @@ function bindProfileCharacterPicker(){
     });
   });
 }
+async function openCoachAssignedPlayerProfile(){
+  if(!authClient||!currentAuthUser||eventRole!=="coach")return;
+  const {data,error}=await authClient.from("profiles")
+    .select("id,display_name,avatar_url,created_at,event_role")
+    .eq("coach_id",currentAuthUser.id)
+    .eq("event_role","player")
+    .order("display_name",{ascending:true})
+    .limit(2);
+  if(error){
+    console.error("No se pudo cargar el jugador del coach:",error);
+    notify("No pudimos cargar el perfil de tu jugador.");
+    return;
+  }
+  const players=Array.isArray(data)?data:[];
+  if(!players.length){
+    notify("Todavía no tienes un jugador asignado.");
+    return;
+  }
+  if(players.length>1){
+    notify("Tienes más de un jugador asignado. Puedes abrir sus perfiles desde Jugadores.");
+    setPage("players");
+    return;
+  }
+  showPublicPlayer(players[0].id,0);
+}
+
 async function loadCoachAssignments(){
   const panel=document.getElementById("coachProfilePanel");
   const container=document.getElementById("coachProfilePlayers");
@@ -6031,6 +6057,15 @@ function renderRoleNavigation(){
     const page=button.dataset.page;
     if(page==="admin")button.hidden=!isAdmin;
     else button.hidden=!allowed.has(page);
+    if(page==="profile"&&eventRole==="coach"){
+      const label=button.querySelector("span:last-child");
+      if(label)label.textContent="Mi jugador";
+      button.title="Ver el perfil del jugador que acompañas";
+    }else if(page==="profile"){
+      const label=button.querySelector("span:last-child");
+      if(label)label.textContent="Mi perfil";
+      button.removeAttribute("title");
+    }
   });
   document.querySelectorAll(".overview-card[data-page]").forEach(card=>{
     card.hidden=!allowed.has(card.dataset.page);
@@ -6038,6 +6073,12 @@ function renderRoleNavigation(){
 }
 
 function setPage(page){
+  // Los coaches no tienen un perfil editable propio. Su acceso a "Mi jugador"
+  // abre directamente el perfil público de su jugador, que es de solo lectura.
+  if(page==="profile"&&eventRole==="coach"&&currentAuthUser){
+    void openCoachAssignedPlayerProfile();
+    return;
+  }
   if(!canAccessPage(page)){
     notify(
       eventRole==="coach"
