@@ -5063,3 +5063,79 @@ body{
     height:40px;
   }
 }
+
+
+/* Perfil público — presentación del coach sin tarjeta */
+.public-profile-heading .public-player-coach-badge{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  min-width:150px;
+  padding:0;
+  margin-left:auto;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  align-self:center;
+}
+.public-profile-heading .public-player-coach-badge .eyebrow{
+  margin:0;
+  color:#9bb0be;
+  font-size:7px;
+  letter-spacing:1.5px;
+  line-height:1;
+}
+.public-profile-heading .public-player-coach-avatar{
+  width:68px;
+  height:68px;
+  flex:none;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  border-radius:50%;
+  border:1px solid #8199a8;
+  background:#1a2934;
+  color:#eaf1f5;
+  font:800 16px 'Barlow Condensed';
+  box-shadow:0 0 0 3px #111a23,0 0 24px #91b4c51c;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.public-profile-heading .public-player-coach-avatar img{
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:cover;
+  border-radius:50%;
+}
+.public-profile-heading .public-player-coach-badge:hover .public-player-coach-avatar{
+  transform:scale(1.05);
+  border-color:#c6d8e2;
+  box-shadow:0 0 0 3px #111a23,0 0 30px #9fc2d42b;
+}
+.public-profile-heading .public-player-coach-badge strong{
+  max-width:110px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  color:#edf3f6;
+  font:900 18px 'Barlow Condensed';
+  letter-spacing:.2px;
+}
+@media(max-width:650px){
+  .public-profile-heading .public-player-coach-badge{
+    min-width:0;
+    gap:8px;
+  }
+  .public-profile-heading .public-player-coach-avatar{
+    width:56px;
+    height:56px;
+  }
+  .public-profile-heading .public-player-coach-badge strong{
+    font-size:15px;
+    max-width:80px;
+  }
+  .public-profile-heading .public-player-coach-badge .eyebrow{
+    font-size:6px;
+  }
+}
