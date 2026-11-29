@@ -1728,19 +1728,16 @@ async function loadPlayers(){
     stats.append(totalCards);
     if(profile.coach_id&&coachMap[profile.coach_id]){
       const coach=coachMap[profile.coach_id];
+      const coachName=coach.display_name||"Coach";
       const coachBadge=document.createElement("div");
       coachBadge.className="player-directory-coach";
-      coachBadge.title="Coach de "+(displayName||"este jugador");
+      coachBadge.dataset.coachName=coachName;
+      coachBadge.setAttribute("aria-label","Coach: "+coachName);
+      coachBadge.setAttribute("title","Coach: "+coachName);
       const coachAvatar=document.createElement("div");
       coachAvatar.className="player-directory-coach-avatar";
-      applyAvatar(coachAvatar,coach.avatar_url,initials(coach.display_name||"Coach"));
-      const coachCopy=document.createElement("div");
-      const coachLabel=document.createElement("small");
-      coachLabel.textContent="COACH";
-      const coachName=document.createElement("strong");
-      coachName.textContent=coach.display_name||"Coach";
-      coachCopy.append(coachLabel,coachName);
-      coachBadge.append(coachAvatar,coachCopy);
+      applyAvatar(coachAvatar,coach.avatar_url,initials(coachName));
+      coachBadge.append(coachAvatar);
       card.append(coachBadge);
     }
     const action=document.createElement("span");action.className="player-view-button";
