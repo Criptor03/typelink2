@@ -4981,3 +4981,85 @@ body{
   .coach-assignment-actions{flex-direction:column}
   .coach-assignment-actions button{width:100%}
 }
+
+/* Coach en tarjetas de jugadores — avatar circular con nombre al pasar el cursor */
+.players-grid .player-directory-card{
+  position:relative;
+}
+.players-grid .player-directory-coach{
+  position:absolute;
+  top:10px;
+  right:10px;
+  z-index:4;
+  width:50px;
+  height:50px;
+  display:grid;
+  place-items:center;
+  border:0;
+  background:transparent;
+  cursor:help;
+}
+.players-grid .player-directory-coach-avatar{
+  width:48px;
+  height:48px;
+  overflow:hidden;
+  border-radius:50%;
+  border:1px solid #b7c9d4;
+  background:#1b2a35;
+  box-shadow:0 0 0 2px #111922,0 0 18px #91b4c52b;
+  transition:transform .16s,border-color .16s,box-shadow .16s;
+}
+.players-grid .player-directory-coach-avatar img{
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:cover;
+  border-radius:50%;
+}
+.players-grid .player-directory-coach:hover .player-directory-coach-avatar{
+  transform:scale(1.06);
+  border-color:#e2edf3;
+  box-shadow:0 0 0 2px #111922,0 0 22px #9fc2d43d;
+}
+.players-grid .player-directory-coach::after{
+  content:attr(data-coach-name);
+  position:absolute;
+  top:calc(100% + 7px);
+  right:0;
+  width:max-content;
+  max-width:150px;
+  padding:6px 9px;
+  border:1px solid #526b7b;
+  border-radius:4px;
+  background:#0e161e;
+  color:#edf3f6;
+  box-shadow:0 8px 20px #0007;
+  font-size:8px;
+  font-weight:900;
+  letter-spacing:.4px;
+  line-height:1.2;
+  white-space:nowrap;
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(-3px);
+  pointer-events:none;
+  transition:opacity .14s,transform .14s,visibility .14s;
+}
+.players-grid .player-directory-coach:hover::after,
+.players-grid .player-directory-coach:focus-visible::after{
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0);
+}
+@media(max-width:560px){
+  .players-grid .player-directory-coach{
+    top:8px;
+    right:8px;
+    width:42px;
+    height:42px;
+  }
+  .players-grid .player-directory-coach-avatar{
+    width:40px;
+    height:40px;
+  }
+}
