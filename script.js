@@ -5257,7 +5257,14 @@ async function loadAdminAccess(){
     adminAccessChecked=false;
   }
   renderAdminAccess();
-  if(!isAdmin&&!document.getElementById("page-admin").hidden)setPage("home");
+  const adminPage=document.getElementById("page-admin");
+  if(!isAdmin&&adminPage&&!adminPage.hidden){
+    setPage("home");
+  }else if(isAdmin&&adminPage&&!adminPage.hidden){
+    // La comprobación de permisos es asíncrona; si el administrador
+    // llegó a esta página antes de terminarla, reconstruimos la vista.
+    showAdminOverview();
+  }
   return isAdmin;
 }
 
