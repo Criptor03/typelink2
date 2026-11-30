@@ -1346,6 +1346,51 @@ function renderActivityFeed(entries,profiles){
     const target=profiles[entry.target_id]||{};
     const actorName=actor.display_name||"Entrenador";
     const targetName=target.display_name||"otro entrenador";
+
+    if(entry.activity_type==="tramo_award"){
+      const item=document.createElement("article");
+      item.className="activity-item activity-chat-item panel activity-tramo-item";
+
+      const avatar=document.createElement("div");
+      avatar.className="activity-avatar";
+      if(actor.avatar_url){
+        const avatarImage=document.createElement("img");
+        avatarImage.src=actor.avatar_url;
+        avatarImage.alt="";
+        avatar.append(avatarImage);
+      }else{
+        avatar.textContent=initials(actorName);
+      }
+
+      const body=document.createElement("div");
+      body.className="activity-body";
+
+      const header=document.createElement("div");
+      header.className="activity-header";
+      const who=document.createElement("strong");
+      who.textContent=actorName;
+      const when=document.createElement("time");
+      const date=new Date(entry.created_at);
+      when.textContent=Number.isNaN(date.getTime())?"":date.toLocaleString("es-CO",{dateStyle:"medium",timeStyle:"short"});
+      header.append(who,when);
+
+      const bubble=document.createElement("div");
+      bubble.className="activity-chat-bubble is-automatic";
+      const bubbleText=document.createElement("p");
+      const tramoNumber=Math.max(1,Number(details.tramo_number)||1);
+      bubbleText.textContent=actorName+" ha empezado el tramo "+tramoNumber+".";
+      bubble.append(bubbleText);
+
+      const status=document.createElement("div");
+      status.className="activity-tramo-status";
+      status.textContent="TRAMO "+tramoNumber+" INICIADO";
+
+      body.append(header,bubble,status);
+      item.append(avatar,body);
+      container.append(item);
+      return;
+    }
+
     const cardName=details.card_name||details.name||"Carta TypeLink";
     const rarity=details.rarity||"Carta TypeLink";
     const imagePath=details.image_path||"";
@@ -1446,7 +1491,7 @@ async function loadActivityFeed(){
   const wallSince=new Date(Date.now()-24*60*60*1000).toISOString();
   const {data,error}=await authClient.from("card_activity")
     .select("id,actor_id,target_id,activity_type,details,created_at")
-    .eq("activity_type","play")
+    .in("activity_type",["play","tramo_award"])
     .gte("created_at",wallSince)
     .order("created_at",{ascending:false})
     .limit(80);
