@@ -28,10 +28,10 @@ begin
   where event_role = 'player';
 
   -- Remove dependent event records first.
-  delete from public.notifications;
+  delete from public.notifications where true;
   get diagnostics v_notifications_deleted = row_count;
 
-  delete from public.card_activity;
+  delete from public.card_activity where true;
   get diagnostics v_activity_deleted = row_count;
 
   delete from public.player_effects
@@ -84,7 +84,7 @@ begin
   -- Event history and notifications were cleared before dependent records.
 
   -- Test tournament results are also event state and must not carry over.
-  delete from public.typeleague_matches;
+  delete from public.typeleague_matches where true;
   get diagnostics v_typeleague_matches_deleted = row_count;
 
   return pg_catalog.jsonb_build_object(
