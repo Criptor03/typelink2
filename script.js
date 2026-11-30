@@ -6235,6 +6235,70 @@ document.getElementById("adminTypeLeagueParticipantB").addEventListener("change"
 
 document.querySelectorAll("[data-page]").forEach(button=>button.addEventListener("click",()=>setPage(button.dataset.page)));
 document.getElementById("markAllNotificationsRead").addEventListener("click",markAllNotificationsRead);
+async function resetAdminEvent(){
+  if(!isAdmin||!authClient){notify("Acceso reservado al administrador.");return;}
+  const first=window.confirm(
+    "⚠️ REINICIO COMPLETO DEL EVENTO\n\n"+
+    "Se eliminarán de TODOS los jugadores:\n"+
+    "• Todas las cartas, incluidas las usadas\n"+
+    "• Cartas y efectos recibidos de otros jugadores\n"+
+    "• Giros normales y extra\n"+
+    "• Desbloqueos de ruletas especiales\n"+
+    "• Progreso de tramo (volverán al tramo 0)\n"+
+    "• Tipos bloqueados (volverán a estar disponibles)\n"+
+    "• Notificaciones de prueba\n"+
+    "• Historial del Muro de Cartas\n"+
+    "• Resultados de prueba de TypeLeague\n\n"+
+    "Las cuentas, perfiles, roles, coaches y Pokémon sincronizados NO se borrarán.\n\n"+
+    "¿Quieres continuar?"
+  );
+  if(!first)return;
+
+  const confirmation=window.prompt(
+    "Esta acción NO se puede deshacer.\n\n"+
+    "Escribe exactamente REINICIAR EVENTO para confirmar:"
+  );
+  if(confirmation!=="REINICIAR EVENTO"){
+    notify("Reinicio cancelado. No se modificó el progreso.");
+    return;
+  }
+
+  const button=document.getElementById("adminResetEventButton");
+  if(button){button.disabled=true;button.textContent="REINICIANDO EVENTO...";}
+  try{
+    const {data,error}=await authClient.rpc("admin_reset_event");
+    if(error)throw error;
+    const result=Array.isArray(data)?data[0]:data;
+    if(!result?.success)throw new Error("El servidor no confirmó el reinicio.");
+
+    notify(
+      "Evento reiniciado correctamente. "+
+      Number(result.players_reset||0)+" jugadores preparados desde el tramo 0."
+    );
+
+    await Promise.all([
+      loadAdminTrainers(),
+      loadPlayers(),
+      loadActivityFeed()
+    ]);
+
+    if(currentAuthUser?.id){
+      await Promise.allSettled([
+        loadCloudInventory(),
+        loadProfileMechanics()
+      ]);
+    }
+  }catch(error){
+    console.error("No se pudo reiniciar el evento:",error);
+    notify("No se pudo reiniciar el evento: "+(error.message||"error desconocido"));
+  }finally{
+    if(button){
+      button.disabled=false;
+      button.textContent="REINICIAR TODO EL EVENTO";
+    }
+  }
+}
+
 document.getElementById("openAdminProgression").addEventListener("click",async()=>{
   if(!isAdmin){notify("Acceso reservado al administrador.");return;}
   showAdminOverview();
@@ -6247,6 +6311,7 @@ document.getElementById("adminProgressionBack").addEventListener("click",showAdm
 document.getElementById("adminProgressionRefresh").addEventListener("click",loadAdminProgressionSettings);
 document.getElementById("adminProgressionSave").addEventListener("click",saveAdminProgressionSettings);
 
+document.getElementById("adminResetEventButton").addEventListener("click",resetAdminEvent);
 document.getElementById("openAdminPlatformStatus").addEventListener("click",async()=>{
   if(!isAdmin){notify("Acceso reservado al administrador.");return;}
   showAdminOverview();
