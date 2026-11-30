@@ -6269,6 +6269,12 @@ function setPage(page){
   const labels={home:"INICIO",roulette:"RULETA",typeleague:"TYPELEAGUE",players:"JUGADORES",activity:"MURO DE CARTAS",profile:"MI PERFIL",deck:"MI BARAJA",pokemon:"MI EQUIPO POKÉMON",notifications:"NOTIFICACIONES",admin:"ADMINISTRACIÓN"};
   setText("currentSection",labels[page]||"INICIO");
   renderRoleNavigation();
+  // Reafirmamos la vista principal de Administración después de renderizar
+  // la navegación. Esto evita que una actualización de rol/sesión deje
+  // accidentalmente el contenedor admin oculto.
+  if(page==="admin"&&isAdmin){
+    requestAnimationFrame(()=>showAdminOverview());
+  }
   document.getElementById("sidebar").classList.remove("open");
   document.getElementById("mobileScrim").classList.remove("show");
   if(page==="roulette")drawWheel();
