@@ -75,6 +75,12 @@ begin
   from public.profiles p
   where p.event_role = 'player';
 
+  -- Reset the global event progression marker as well.
+  update public.event_settings
+  set current_tramo = 0,
+      updated_at = pg_catalog.now()
+  where singleton = true;
+
   -- The wall/history is event state too: start the real event with an empty log.
   delete from public.card_activity;
   get diagnostics v_activity_deleted = row_count;
@@ -101,6 +107,7 @@ begin
     'tramo_reset_to', 0,
     'spins_reset_to', 0,
     'bonus_spins_reset_to', 0,
+    'event_settings_tramo_reset_to', 0,
     'synced_pokemon_preserved', true,
     'profiles_preserved', true,
     'roles_and_coaches_preserved', true
