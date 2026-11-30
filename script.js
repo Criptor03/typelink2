@@ -5300,6 +5300,7 @@ async function activateUserSession(user){
   }
   cloudDeck=[];cloudRoute=[];cloudSpecial=[];cloudInventory=[];
   renderAuthState(user);renderDeck();
+  await loadHomeHeroContent();
   await Promise.all([loadAdminAccess(),loadMyProfile(),loadCloudInventory(),loadPlayers(),loadActivityFeed(),loadNotifications(),loadPublicNormalCards(),loadRouletteAccess(),loadMyPokemonSnapshot()]);
   await loadCardCooldown();
   renderAdminAccess();
