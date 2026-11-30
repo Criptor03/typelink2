@@ -6439,7 +6439,7 @@ document.getElementById("publicPlayerCards").addEventListener("keydown",event=>{
 document.getElementById("closeActivityCardModal").addEventListener("click",closeActivityCardPreview);
 document.getElementById("activityCardModal").addEventListener("click",event=>{
   if(event.target.id==="activityCardModal")closeActivityCardPreview();
-
+});
 document.getElementById("activityFeed").addEventListener("click",event=>{
   const preview=event.target.closest?.(".activity-card-preview[data-image-path]");
   if(!preview)return;
