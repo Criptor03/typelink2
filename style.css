@@ -5140,3 +5140,21 @@ body{
     font-size:6px;
   }
 }
+
+
+/* Muro de cartas — aviso de avance de tramo */
+.activity-tramo-item .activity-chat-bubble{
+  border-left:2px solid #d9e5ec;
+}
+.activity-tramo-status{
+  display:inline-flex;
+  align-items:center;
+  margin-top:8px;
+  padding:5px 8px;
+  border:1px solid #536d7d;
+  background:#13232e;
+  color:#b9cbd5;
+  font-size:8px;
+  font-weight:900;
+  letter-spacing:1px;
+}
