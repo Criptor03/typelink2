@@ -76,8 +76,8 @@
           <div class="welcome-banner">
             <div class="welcome-copy">
               <div class="overline"><span class="overline-line"></span> POKÉMON · TESELIA</div>
-              <h1>UNA NUEVA<br><em>AVENTURA</em> COMIENZA.</h1>
-              <p>Tu aventura por TESELIA empieza aquí.</p>
+              <h1><span id="homeHeroLine1">UNA NUEVA</span><br><em id="homeHeroEmphasis">AVENTURA</em> <span id="homeHeroLine3">COMIENZA.</span></h1>
+              <p id="homeHeroSubtitle">Tu aventura por TESELIA empieza aquí.</p>
               
             </div>
             <div class="welcome-meta" aria-hidden="true">
@@ -465,6 +465,9 @@
             </div>
             <div class="admin-section-heading"><div><span class="eyebrow">ADMINISTRACIÓN</span><h2>Herramientas</h2></div><span class="admin-module-count">BETA</span></div>
             <div class="admin-module-grid">
+<button class="admin-module admin-module-button panel" type="button" id="openAdminHomeHero">
+                <span class="admin-module-icon">✎</span><span class="admin-module-copy"><strong>Muro principal</strong><small>Historia y mensaje de portada.</small></span><span class="admin-module-state">EDITAR MENSAJE ↗</span>
+              </button>
               <button class="admin-module admin-module-button panel" type="button" id="openAdminCatalog">
                 <span class="admin-module-icon">▤</span><span class="admin-module-copy"><strong>Catálogo de cartas</strong><small>Cartas, ilustraciones, rarezas y usos.</small></span><span class="admin-module-state">ABRIR CATÁLOGO ↗</span>
               </button>
@@ -487,7 +490,47 @@
                 <span class="admin-module-icon">◎</span><span class="admin-module-copy"><strong>Estado de la plataforma</strong><small>Conexión, base de datos y almacenamiento.</small></span><span class="admin-module-state">ABRIR MONITOR ↗</span>
               </button>
             </div>
-            <section class="admin-reset-event panel" aria-labelledby="adminResetEventTitle">
+            <section class="admin-home-hero-workspace panel" id="adminHomeHeroWorkspace" hidden>
+            <div class="admin-catalog-heading">
+              <div>
+                <button class="inline-link" type="button" id="adminHomeHeroBack">← TODAS LAS HERRAMIENTAS</button>
+                <div class="eyebrow">ADMINISTRACIÓN / MURO PRINCIPAL</div>
+                <h2>MENSAJE DE <em>TESELIA</em></h2>
+                <p>Actualiza el mensaje que aparece en la portada para contar la historia de TypeLink 2.</p>
+              </div>
+            </div>
+            <div class="admin-home-hero-editor panel">
+              <div class="admin-home-hero-preview">
+                <span class="eyebrow">VISTA PREVIA</span>
+                <div class="welcome-banner admin-home-hero-preview-banner">
+                  <div class="welcome-copy">
+                    <div class="overline"><span class="overline-line"></span> POKÉMON · TESELIA</div>
+                    <h1><span id="adminHomeHeroPreviewLine1">UNA NUEVA</span><br><em id="adminHomeHeroPreviewEmphasis">AVENTURA</em> <span id="adminHomeHeroPreviewLine3">COMIENZA.</span></h1>
+                    <p id="adminHomeHeroPreviewSubtitle">Tu aventura por TESELIA empieza aquí.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="admin-home-hero-form">
+                <label class="admin-field">PRIMERA LÍNEA
+                  <input id="adminHomeHeroLine1" type="text" maxlength="60" placeholder="UNA NUEVA">
+                </label>
+                <label class="admin-field">LÍNEA DESTACADA
+                  <input id="adminHomeHeroEmphasis" type="text" maxlength="60" placeholder="AVENTURA">
+                </label>
+                <label class="admin-field">TERCERA LÍNEA
+                  <input id="adminHomeHeroLine3" type="text" maxlength="60" placeholder="COMIENZA.">
+                </label>
+                <label class="admin-field">MENSAJE DE APOYO
+                  <textarea id="adminHomeHeroSubtitle" rows="3" maxlength="180" placeholder="Tu aventura por TESELIA empieza aquí."></textarea>
+                </label>
+                <div class="admin-home-hero-actions">
+                  <span id="adminHomeHeroSaveStatus">Sin cambios.</span>
+                  <button class="primary-button" type="button" id="adminHomeHeroSave">GUARDAR MENSAJE ↗</button>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section class="admin-reset-event panel" aria-labelledby="adminResetEventTitle">
               <div class="admin-reset-event-icon">↻</div>
               <div class="admin-reset-event-copy">
                 <span class="eyebrow">INICIO DEL EVENTO</span>
