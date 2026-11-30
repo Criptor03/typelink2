@@ -5200,8 +5200,11 @@ body{
   color:#7f929e;
 }
 .admin-reset-event-button{
-  min-width:230px;
+  min-width:180px;
+  width:auto;
+  padding:10px 18px;
   white-space:nowrap;
+  font-size:11px;
 }
 @media (max-width:800px){
   .admin-reset-event{grid-template-columns:auto 1fr;}
