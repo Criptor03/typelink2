@@ -5235,3 +5235,19 @@ body{
   outline:2px solid #718b9b;
   outline-offset:2px;
 }
+.admin-home-hero-workspace{margin-top:18px}
+.admin-home-hero-editor{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:24px;padding:22px}
+.admin-home-hero-preview{min-width:0}
+.admin-home-hero-preview-banner{min-height:310px;margin-top:12px}
+.admin-home-hero-preview-banner .welcome-copy{max-width:780px}
+.admin-home-hero-preview-banner h1{font-size:clamp(38px,5vw,72px)}
+.admin-home-hero-preview-banner p{max-width:620px}
+.admin-home-hero-form{display:grid;gap:15px;align-content:start}
+.admin-home-hero-form .admin-field{display:grid;gap:7px}
+.admin-home-hero-form input,.admin-home-hero-form textarea{width:100%;box-sizing:border-box}
+.admin-home-hero-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:4px}
+.admin-home-hero-actions span{font-size:11px;color:var(--muted,#78909d)}
+@media(max-width:900px){
+  .admin-home-hero-editor{grid-template-columns:1fr}
+  .admin-home-hero-preview-banner{min-height:260px}
+}
