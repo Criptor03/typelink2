@@ -27,12 +27,12 @@ begin
   from public.profiles
   where event_role = 'player';
 
-  -- Remove event gameplay state first.
-  delete from public.player_cards
-  where owner_id in (
-    select id from public.profiles where event_role = 'player'
-  );
-  get diagnostics v_cards_deleted = row_count;
+  -- Remove dependent event records first.
+  delete from public.notifications;
+  get diagnostics v_notifications_deleted = row_count;
+
+  delete from public.card_activity;
+  get diagnostics v_activity_deleted = row_count;
 
   delete from public.player_effects
   where owner_id in (
@@ -81,14 +81,7 @@ begin
       updated_at = pg_catalog.now()
   where singleton = true;
 
-  -- The wall/history is event state too: start the real event with an empty log.
-  delete from public.card_activity;
-  get diagnostics v_activity_deleted = row_count;
-
-  -- Remove all event notifications so no participant enters the real event
-  -- with old test alerts.
-  delete from public.notifications;
-  get diagnostics v_notifications_deleted = row_count;
+  -- Event history and notifications were cleared before dependent records.
 
   -- Test tournament results are also event state and must not carry over.
   delete from public.typeleague_matches;
