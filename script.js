@@ -6439,3 +6439,41 @@ document.getElementById("publicPlayerCards").addEventListener("keydown",event=>{
 document.getElementById("closeActivityCardModal").addEventListener("click",closeActivityCardPreview);
 document.getElementById("activityCardModal").addEventListener("click",event=>{
   if(event.target.id==="activityCardModal")closeActivityCardPreview();
+
+document.getElementById("activityFeed").addEventListener("click",event=>{
+  const preview=event.target.closest?.(".activity-card-preview[data-image-path]");
+  if(!preview)return;
+  openActivityCardPreview(
+    preview.dataset.imagePath,
+    preview.dataset.cardName,
+    preview.dataset.cardRarity,
+    preview
+  );
+});
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape")return;
+  if(!document.getElementById("tramoConfirmModal").hidden){
+    closeTramoConfirmation();
+  }else if(!document.getElementById("activityCardModal").hidden){
+    closeActivityCardPreview();
+  }
+});
+document.getElementById("profileDisplayName").addEventListener("keydown",event=>{if(event.key==="Enter")saveProfile();});
+document.getElementById("resetButton").addEventListener("click",()=>{
+  if(cloudMode){notify("Tu baraja real está protegida y no se reinicia desde la demo.");return;}
+  if(spinning||!confirm("¿Seguro que quieres borrar las cartas de esta demo local?"))return;
+  demoDeck=[];demoRouteState={tramo:0,cards:[]};saveDeck();saveRouteState();
+  clearResult();renderDeck();notify("Datos de demostración local reiniciados.");
+});
+document.getElementById("mobileMenu").addEventListener("click",()=>{
+  document.getElementById("sidebar").classList.toggle("open");
+  document.getElementById("mobileScrim").classList.toggle("show");
+});
+document.getElementById("mobileScrim").addEventListener("click",()=>{
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("mobileScrim").classList.remove("show");
+});
+
+drawWheel();
+renderDeck();
+initSupabaseAuth();
