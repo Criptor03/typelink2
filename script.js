@@ -1501,6 +1501,8 @@ async function loadActivityFeed(){
     return;
   }
   const visibleEntries=(data||[]).filter(entry=>{
+    // Los avances de tramo no tienen target_id: el propio jugador es el actor.
+    if(entry.activity_type==="tramo_award")return true;
     const details=entry.details&&typeof entry.details==="object"?entry.details:{};
     const hasPlayerTarget=Boolean(entry.target_id);
     const affectsAllPlayers=details.target_scope==="all_players";
