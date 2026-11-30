@@ -3288,6 +3288,111 @@ function setupRealtime(){
     .subscribe();
 }
 
+async function loadHomeHeroContent(){
+  const fallback={
+    headline_line1:"UNA NUEVA",
+    headline_emphasis:"AVENTURA",
+    headline_line3:"COMIENZA.",
+    subtitle:"Tu aventura por TESELIA empieza aquí."
+  };
+  try{
+    if(!authClient){
+      applyHomeHeroContent(fallback);
+      return;
+    }
+    const {data,error}=await authClient.from("home_hero_content")
+      .select("headline_line1,headline_emphasis,headline_line3,subtitle")
+      .eq("singleton",true).maybeSingle();
+    if(error)throw error;
+    applyHomeHeroContent(data||fallback);
+  }catch(error){
+    console.warn("No se pudo cargar el muro principal:",error.message||error);
+    applyHomeHeroContent(fallback);
+  }
+}
+
+function applyHomeHeroContent(content){
+  const value={
+    headline_line1:String(content?.headline_line1||"UNA NUEVA"),
+    headline_emphasis:String(content?.headline_emphasis||"AVENTURA"),
+    headline_line3:String(content?.headline_line3||"COMIENZA."),
+    subtitle:String(content?.subtitle||"Tu aventura por TESELIA empieza aquí.")
+  };
+  setText("homeHeroLine1",value.headline_line1);
+  setText("homeHeroEmphasis",value.headline_emphasis);
+  setText("homeHeroLine3",value.headline_line3);
+  setText("homeHeroSubtitle",value.subtitle);
+}
+
+async function loadAdminHomeHero(){
+  if(!authClient||!currentAuthUser||!isAdmin){notify("Acceso reservado al administrador.");return;}
+  const status=document.getElementById("adminHomeHeroSaveStatus");
+  if(status)status.textContent="Consultando mensaje actual...";
+  try{
+    const {data,error}=await authClient.rpc("admin_get_home_hero");
+    if(error)throw error;
+    const content=data?.content||{};
+    document.getElementById("adminHomeHeroLine1").value=content.headline_line1||"UNA NUEVA";
+    document.getElementById("adminHomeHeroEmphasis").value=content.headline_emphasis||"AVENTURA";
+    document.getElementById("adminHomeHeroLine3").value=content.headline_line3||"COMIENZA.";
+    document.getElementById("adminHomeHeroSubtitle").value=content.subtitle||"Tu aventura por TESELIA empieza aquí.";
+    updateAdminHomeHeroPreview();
+    if(status)status.textContent="Mensaje actual cargado.";
+  }catch(error){
+    console.error("No se pudo cargar el muro principal:",error);
+    if(status)status.textContent="No se pudo cargar: "+(error.message||"error desconocido");
+  }
+}
+
+function updateAdminHomeHeroPreview(){
+  const values={
+    line1:document.getElementById("adminHomeHeroLine1")?.value||"UNA NUEVA",
+    emphasis:document.getElementById("adminHomeHeroEmphasis")?.value||"AVENTURA",
+    line3:document.getElementById("adminHomeHeroLine3")?.value||"COMIENZA.",
+    subtitle:document.getElementById("adminHomeHeroSubtitle")?.value||"Tu aventura por TESELIA empieza aquí."
+  };
+  setText("adminHomeHeroPreviewLine1",values.line1);
+  setText("adminHomeHeroPreviewEmphasis",values.emphasis);
+  setText("adminHomeHeroPreviewLine3",values.line3);
+  setText("adminHomeHeroPreviewSubtitle",values.subtitle);
+}
+
+async function saveAdminHomeHero(){
+  if(!authClient||!currentAuthUser||!isAdmin){notify("Acceso reservado al administrador.");return;}
+  const button=document.getElementById("adminHomeHeroSave");
+  const status=document.getElementById("adminHomeHeroSaveStatus");
+  const values={
+    line1:document.getElementById("adminHomeHeroLine1").value.trim(),
+    emphasis:document.getElementById("adminHomeHeroEmphasis").value.trim(),
+    line3:document.getElementById("adminHomeHeroLine3").value.trim(),
+    subtitle:document.getElementById("adminHomeHeroSubtitle").value.trim()
+  };
+  if(Object.values(values).some(value=>!value)){if(status)status.textContent="Completa todos los campos.";return;}
+  button.disabled=true;button.textContent="GUARDANDO...";
+  if(status)status.textContent="Guardando mensaje...";
+  try{
+    const {data,error}=await authClient.rpc("admin_save_home_hero",{
+      p_headline_line1:values.line1,
+      p_headline_emphasis:values.emphasis,
+      p_headline_line3:values.line3,
+      p_subtitle:values.subtitle
+    });
+    if(error)throw error;
+    const content=data?.content;
+    if(!content)throw new Error("El servidor no confirmó el mensaje.");
+    applyHomeHeroContent(content);
+    updateAdminHomeHeroPreview();
+    if(status)status.textContent="Mensaje publicado correctamente.";
+    notify("Muro principal actualizado.");
+  }catch(error){
+    console.error("No se pudo guardar el muro principal:",error);
+    if(status)status.textContent=error.message||"No se pudo guardar el mensaje.";
+    notify("No se pudo guardar el muro principal: "+(error.message||"error desconocido"));
+  }finally{
+    button.disabled=false;button.textContent="GUARDAR MENSAJE ↗";
+  }
+}
+
 function renderAdminAccess(){
   const nav=document.getElementById("adminNavLink");
   const label=document.getElementById("adminSectionLabel");
@@ -3306,6 +3411,7 @@ function showAdminOverview(){
   const progressionWorkspace=document.getElementById("adminProgressionWorkspace");
   const platformWorkspace=document.getElementById("adminPlatformWorkspace");
   const typeLeagueWorkspace=document.getElementById("adminTypeLeagueWorkspace");
+  const homeHeroWorkspace=document.getElementById("adminHomeHeroWorkspace");
   if(overview)overview.hidden=false;
   if(catalogWorkspace)catalogWorkspace.hidden=true;
   if(trainersWorkspace)trainersWorkspace.hidden=true;
@@ -3314,6 +3420,7 @@ function showAdminOverview(){
   if(progressionWorkspace)progressionWorkspace.hidden=true;
   if(platformWorkspace)platformWorkspace.hidden=true;
   if(typeLeagueWorkspace)typeLeagueWorkspace.hidden=true;
+  if(homeHeroWorkspace)homeHeroWorkspace.hidden=true;
   const list=document.getElementById("adminCatalogListView");
   const editor=document.getElementById("adminCardEditorView");
   const trainerList=document.getElementById("adminTrainersListView");
@@ -6299,6 +6406,20 @@ async function resetAdminEvent(){
   }
 }
 
+document.getElementById("openAdminHomeHero").addEventListener("click",async()=>{
+  if(!isAdmin){notify("Acceso reservado al administrador.");return;}
+  showAdminOverview();
+  document.getElementById("adminOverview").hidden=true;
+  document.getElementById("adminHomeHeroWorkspace").hidden=false;
+  await loadAdminHomeHero();
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+document.getElementById("adminHomeHeroBack").addEventListener("click",showAdminOverview);
+["adminHomeHeroLine1","adminHomeHeroEmphasis","adminHomeHeroLine3","adminHomeHeroSubtitle"].forEach(id=>{
+  document.getElementById(id).addEventListener("input",updateAdminHomeHeroPreview);
+});
+document.getElementById("adminHomeHeroSave").addEventListener("click",saveAdminHomeHero);
+
 document.getElementById("openAdminProgression").addEventListener("click",async()=>{
   if(!isAdmin){notify("Acceso reservado al administrador.");return;}
   showAdminOverview();
@@ -6588,4 +6709,5 @@ document.getElementById("mobileScrim").addEventListener("click",()=>{
 
 drawWheel();
 renderDeck();
+loadHomeHeroContent();
 initSupabaseAuth();
