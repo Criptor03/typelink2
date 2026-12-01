@@ -3413,12 +3413,13 @@ function showAdminOverview(){
   const typeLeagueWorkspace=document.getElementById("adminTypeLeagueWorkspace");
   const homeHeroWorkspace=document.getElementById("adminHomeHeroWorkspace");
   if(overview){
-    // El panel principal debe recuperarse siempre como vista visible.
-    // Además de quitar "hidden", forzamos display:block para evitar que
-    // un estado residual de renderizado/CSS deje la administración en blanco.
+    // El panel principal debe recuperarse como vista visible.
+    // No fijamos "display" inline: los workspaces usan el atributo
+    // hidden para sustituir esta vista y un display:block inline
+    // impediría que hidden los ocultara correctamente.
     overview.removeAttribute("hidden");
     overview.hidden=false;
-    overview.style.display="block";
+    overview.style.removeProperty("display");
   }
   if(catalogWorkspace)catalogWorkspace.hidden=true;
   if(trainersWorkspace)trainersWorkspace.hidden=true;
