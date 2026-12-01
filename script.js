@@ -3413,12 +3413,12 @@ function showAdminOverview(){
   const typeLeagueWorkspace=document.getElementById("adminTypeLeagueWorkspace");
   const homeHeroWorkspace=document.getElementById("adminHomeHeroWorkspace");
   if(overview){
-    // El panel principal de Administración debe ser visible por defecto.
-    // Eliminamos cualquier estado residual de "hidden" que pueda quedar
-    // tras una navegación o una comprobación asíncrona de permisos.
+    // El panel principal debe recuperarse siempre como vista visible.
+    // Además de quitar "hidden", forzamos display:block para evitar que
+    // un estado residual de renderizado/CSS deje la administración en blanco.
     overview.removeAttribute("hidden");
     overview.hidden=false;
-    overview.style.removeProperty("display");
+    overview.style.display="block";
   }
   if(catalogWorkspace)catalogWorkspace.hidden=true;
   if(trainersWorkspace)trainersWorkspace.hidden=true;
@@ -5271,6 +5271,9 @@ async function loadAdminAccess(){
     // La comprobación de permisos es asíncrona; reconstruimos la vista
     // y la reafirmamos en el siguiente ciclo para evitar carreras de render.
     showAdminOverview();
+    requestAnimationFrame(()=>{
+      if(isAdmin&&!document.getElementById("page-admin")?.hidden)showAdminOverview();
+    });
     setTimeout(()=>{
       if(isAdmin&&!document.getElementById("page-admin")?.hidden)showAdminOverview();
     },0);
