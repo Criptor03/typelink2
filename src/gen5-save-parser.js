@@ -76,18 +76,21 @@
     const checksum=u16(stored,6);
     let calc=0;
     for(let o=8;o<PK5_SIZE;o+=2)calc=(calc+u16(d,o))&0xffff;
-    if(!species||species>649||checksum!==calc)return null;
+    if(!species||checksum!==calc)return null;
     const pid=u32(d,0);
     const ivs=u32(d,0x38);
     const pokemon={
       species_id:species,
+      game_species_id:species,
       pid,
       nickname:utf16(d,0x48,11),
       nickname_is_custom:Boolean(ivs&0x80000000),
       level:null,
       exp:u32(d,0x10),
       held_item_id:u16(d,0x0A),
+      game_held_item_id:u16(d,0x0A),
       ability_id:d[0x15],
+      game_ability_id:d[0x15],
       ability_slot:null,
       friendship:d[0x14],
       nature_id:d[0x41],
@@ -96,6 +99,7 @@
       form:(d[0x40]>>>3)&0x1f,
       shiny:((pid^u32(d,0x0c))&0xFFFF) < 8,
       moves:[u16(d,0x28),u16(d,0x2A),u16(d,0x2C),u16(d,0x2E)],
+      game_moves:[u16(d,0x28),u16(d,0x2A),u16(d,0x2C),u16(d,0x2E)],
       move_pp:[d[0x30]&0x3f,d[0x31]&0x3f,d[0x32]&0x3f,d[0x33]&0x3f],
       move_pp_ups:[d[0x30]>>>6,d[0x31]>>>6,d[0x32]>>>6,d[0x33]>>>6],
       evs:[d[0x18],d[0x19],d[0x1A],d[0x1B],d[0x1C],d[0x1D]],
@@ -160,6 +164,33 @@
       const mon=parsePokemon(raw,true);
       if(mon)party.push({...mon,slot:i+1});
     }
+    const compatibility=global.TypeLinkCompatibility;
+    const profileId=compatibility
+      ?compatibility.detect(input,gameVersion,party)
+      :"bw2-retail";
+    const applyCompatibility=mon=>{
+      if(!mon)return mon;
+      if(!compatibility)return mon;
+      const species=compatibility.resolvePokemon(profileId,mon.game_species_id);
+      const moves=(mon.game_moves||mon.moves||[]).map(id=>id>0?compatibility.resolveMove(profileId,id):{id:0,resolved:true});
+      const ability=compatibility.resolveAbility(profileId,mon.game_ability_id);
+      const item=compatibility.resolveItem(profileId,mon.game_held_item_id);
+      mon.compatibility_profile=profileId;
+      mon.species_resolved=species.resolved;
+      mon.species_id=species.id;
+      mon.moves=moves.map(entry=>entry.resolved?entry.id:0);
+      mon.move_resolution=moves;
+      mon.ability_id=ability.resolved?ability.id:null;
+      mon.ability_resolved=ability.resolved;
+      mon.held_item_id=item.resolved?item.id:null;
+      mon.item_resolved=item.resolved;
+      if(profileId==="boundless-family"&&mon.game_species_id===886)mon.display_name="Rellor";
+      else if(profileId==="boundless-family"&&mon.game_species_id===443)mon.display_name="Gible";
+      else if(!species.resolved)mon.display_name="Especie interna #"+mon.game_species_id;
+      return mon;
+    };
+    party.forEach(applyCompatibility);
+
     const boxes=[];
     for(let box=0;box<BOX_COUNT;box++){
       const slots=[];
@@ -168,13 +199,15 @@
         const off=boxBase+slot*PK5_SIZE;
         const raw=bytes.slice(off,off+PK5_SIZE);
         const mon=parsePokemon(raw,false);
-        slots.push(mon?{...mon,slot:slot+1}:null);
+        slots.push(mon?{...applyCompatibility(mon),slot:slot+1}:null);
       }
       boxes.push({number:box+1,slots});
     }
     return {
       format:"gen5-b2w2",
-      parser_version:"typelink-b2w2-1.2.0",
+      parser_version:"typelink-sync-adaptive-2.0.0",
+      compatibility_profile:profileId,
+      compatibility_label:compatibility?.profiles?.[profileId]?.label||"Pokémon Negro 2 / Blanco 2",
       trainer,
       game_title:gameTitle,
       party,
