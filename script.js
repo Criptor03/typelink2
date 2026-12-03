@@ -2689,14 +2689,30 @@ function pokemonDisplayName(mon){
   if(mon?.species_id)return pokemonName(mon.species_id);
   return "Especie interna #"+String(mon?.game_species_id??"?");
 }
-function pokemonSpriteUrl(mon){
+function pokemonSpriteUrl(mon,forceDefaultGender=false){
   const id=Number(mon?.species_id)||0;
   if(!id)return "";
-  if(id>649)return "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"+(mon.shiny?"shiny/":"")+id+".png";
+  // Basculegion has visibly different male/female sprites. Preserve the
+  // PK5 gender flag instead of always rendering the default male artwork.
+  const genderSuffix=!forceDefaultGender&&id===902&&Number(mon?.gender_flag)===1?"-f":"";
+  if(id>649)return "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"+(mon.shiny?"shiny/":"")+id+genderSuffix+".png";
   const base="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/";
-  return base+(mon.shiny?"shiny/":"")+String(id)+".png";
+  return base+(mon.shiny?"shiny/":"")+String(id)+genderSuffix+".png";
+}
+function bindPokemonSpriteFallback(img,mon,onFinalError){
+  img.onerror=()=>{
+    if(Number(mon?.species_id)===902&&Number(mon?.gender_flag)===1&&!img.dataset.genderFallback){
+      img.dataset.genderFallback="true";
+      img.src=pokemonSpriteUrl(mon,true);
+      return;
+    }
+    img.hidden=true;
+    if(typeof onFinalError==="function")onFinalError();
+  };
 }
 const pokemonDetailCache=new Map();
+// Prevent slow API responses from a previous Pokémon overwriting the currently open detail modal.
+let pokemonDetailRequestId=0;
 const pokemonNatureNames=[
   "Fuerte","Huraña","Audaz","Firme","Pícara","Osada","Dócil","Plácida","Agitada","Floja",
   "Miedosa","Activa","Seria","Alegre","Ingenua","Modesta","Afable","Mansa","Tímida","Alocada",
@@ -2722,6 +2738,17 @@ function localizedName(data){
   const name=data?.names?.find(entry=>entry.language?.name==="es");
   return name?.name||data?.name||"—";
 }
+// Boundless internal IDs are not guaranteed to match PokéAPI IDs.
+// These names were verified against the Spanish text bank in the supplied ROMs.
+const BOUNDLESS_VERIFIED_MOVE_NAMES={
+  10:"Arañazo",42:"Pin Misil",53:"Lanzallamas",91:"Excavar",
+  116:"Foco Energía",158:"Hip.Colmillo",224:"Megacuerno",
+  364:"Amago",375:"Psico-cambio",450:"Picadura",498:"Guardia Baja",
+  531:"Arrumaco",566:"Golpe Fantasma",588:"Escudo Real",909:"Relámpago Súbito"
+};
+const BOUNDLESS_VERIFIED_ABILITY_NAMES={
+  8:"Velo Arena",28:"Sincronía",30:"Cura Natural",33:"Nado Rápido"
+};
 const GEN5_ITEM_GAME_INDEX_URL="https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/item_game_indices.csv";
 let gen5ItemApiIdMapPromise=null;
 function loadGen5ItemApiIdMap(){
@@ -2760,23 +2787,51 @@ async function resolveGen5ItemName(itemId){
 }
 async function resolvePokemonDetailNames(mon){
   const result={moveDetails:[],ability:"—",item:"—"};
-  const rawMoveIds=(mon.game_moves||mon.moves||[]).filter(id=>Number(id)>0);
-  const moveIds=(mon.moves||[]).filter(id=>Number(id)>0);
-  const [moves,abilityData]=await Promise.all([
-    Promise.all(moveIds.map(id=>pokeApiJson("move/"+id).catch(()=>null))),
+  // Keep each move attached to its original PK5 slot. Filtering IDs first can
+  // shift PP/PP-Up values when an empty move slot appears before a used slot,
+  // and matching by ID alone breaks when a Pokémon has duplicate moves.
+  const rawMoveSlots=(mon.game_moves||mon.moves||[]).map((rawId,slot)=>({
+    rawId:Number(rawId)||0,slot
+  })).filter(entry=>entry.rawId>0);
+  const [moveDetails,abilityData]=await Promise.all([
+    Promise.all(rawMoveSlots.map(async entry=>{
+      const {rawId,slot}=entry;
+      const resolution=mon.move_resolution?.[slot]||
+        (mon.move_resolution||[]).find(item=>Number(item.gameId)===rawId);
+      if(mon.compatibility_profile==="boundless-family"){
+        const verifiedName=BOUNDLESS_VERIFIED_MOVE_NAMES[rawId];
+        return {
+          id:rawId,
+          name:verifiedName||"Movimiento interno #"+rawId,
+          type:"",power:null,accuracy:null,
+          pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
+        };
+      }
+      if(resolution&&!resolution.resolved)return {
+        id:rawId,name:"Movimiento interno #"+rawId,type:"",power:null,accuracy:null,
+        pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
+      };
+      const resolvedId=Number(resolution?.id??rawId);
+      const move=resolvedId>0?await pokeApiJson("move/"+resolvedId).catch(()=>null):null;
+      return move?{
+        id:move.id,name:localizedName(move),type:move.type?.name||"",
+        power:move.power,accuracy:move.accuracy,
+        pp:mon.move_pp?.[slot]??move.pp,ppUps:mon.move_pp_ups?.[slot]??0
+      }:{
+        id:rawId,name:"Movimiento #"+rawId,type:"",power:null,accuracy:null,
+        pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
+      };
+    })),
     Number(mon.ability_id)>0?pokeApiJson("ability/"+Number(mon.ability_id)).catch(()=>null):Promise.resolve(null)
   ]);
-  result.moveDetails=rawMoveIds.map((rawId,index)=>{
-    const resolution=(mon.move_resolution||[]).find(entry=>Number(entry.gameId)===Number(rawId));
-    const moveIndex=(mon.game_moves||[]).indexOf(rawId);
-    const move=moves[moveIds.indexOf(resolution?.id||rawId)];
-    if(resolution&&!resolution.resolved)return {id:rawId,name:"Movimiento interno #"+rawId,type:"",power:null,accuracy:null,pp:mon.move_pp?.[moveIndex]??"—",ppUps:mon.move_pp_ups?.[moveIndex]??0};
-    return move?{
-    id:move.id,name:localizedName(move),type:move.type?.name||"",
-    power:move.power,accuracy:move.accuracy,pp:mon.move_pp?.[index]??move.pp,
-    ppUps:mon.move_pp_ups?.[index]??0
-  }:{id:rawId,name:"Movimiento #"+rawId,type:"",power:null,accuracy:null,pp:mon.move_pp?.[moveIndex]??"—",ppUps:mon.move_pp_ups?.[moveIndex]??0};
-  });
+  result.moveDetails=moveDetails;
+  if(mon.compatibility_profile==="boundless-family"){
+    const abilityId=Number(mon.game_ability_id??mon.ability_id);
+    result.ability=BOUNDLESS_VERIFIED_ABILITY_NAMES[abilityId]||"Habilidad interna #"+abilityId;
+    result.item=Number(mon.game_held_item_id??mon.held_item_id)===0
+      ?"Sin objeto":"Objeto interno #"+Number(mon.game_held_item_id??mon.held_item_id);
+    return result;
+  }
   if(abilityData)result.ability=localizedName(abilityData)||abilityData.name;
   else if(mon.ability_resolved===false)result.ability="Habilidad interna #"+mon.game_ability_id;
   result.item=mon.item_resolved===false?"Objeto interno #"+mon.game_held_item_id:await resolveGen5ItemName(mon.held_item_id);
@@ -2842,6 +2897,12 @@ function pokemonDetailStatSet(mon,baseStats,level){
     hp:stats.hp,attack:stats.attack,defense:stats.defense,speed:stats.speed,
     spAtk:stats.special_attack,spDef:stats.special_defense
   };
+  // Boundless can alter a species' personal data. A PC PK5 record does not
+  // store its calculated battle stats, so never substitute PokéAPI base stats
+  // and present the result as exact. Party records still use their saved stats.
+  if(mon.compatibility_profile==="boundless-family"){
+    return {hp:"—",attack:"—",defense:"—",speed:"—",spAtk:"—",spDef:"—"};
+  }
   return calculatePokemonStats(mon,baseStats,level)||{
     hp:stats?.hp??mon.max_hp??mon.current_hp??"—",
     attack:stats?.attack??"—",
@@ -2865,14 +2926,22 @@ function fillPokemonTrainingGrid(id,values){
 async function openPokemonDetail(mon){
   const modal=document.getElementById("pokemonDetailModal");
   if(!modal||!mon)return;
+  const requestId=++pokemonDetailRequestId;
   modal.hidden=false;
   document.body.classList.add("pokemon-detail-open");
   const name=mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonDisplayName(mon);
   setText("pokemonDetailName",name);
   setText("pokemonDetailMeta",(mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID interno "+String(mon.game_species_id))+" · NIVEL "+(mon.level||"—"));
-  setText("pokemonDetailGender",mon.gender_flag===1?"♀":mon.gender_flag===2?"♂":"●");
+  setText("pokemonDetailGender",mon.gender_flag===0?"♂":mon.gender_flag===1?"♀":"●");
   const sprite=document.getElementById("pokemonDetailSprite");
-  if(sprite){sprite.src=pokemonSpriteUrl(mon);sprite.alt=name;}
+  if(sprite){
+    sprite.hidden=false;
+    sprite.src=pokemonSpriteUrl(mon);
+    sprite.alt=name;
+    bindPokemonSpriteFallback(sprite,mon,()=>{
+      sprite.alt=name+" · sprite no disponible";
+    });
+  }
   const shiny=document.getElementById("pokemonDetailShiny");
   if(shiny)shiny.hidden=!mon.shiny;
   let baseStats=null, calculatedLevel=Number(mon.level)||null;
@@ -2890,6 +2959,7 @@ async function openPokemonDetail(mon){
       calculatedLevel=levelFromExp(mon.exp,growth);
     }
   }catch(error){console.warn("No se pudieron cargar los datos de estadísticas:",error);}
+  if(requestId!==pokemonDetailRequestId||modal.hidden)return;
   if(!calculatedLevel && mon.level)calculatedLevel=Number(mon.level);
   setText("pokemonDetailMeta",(mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID interno "+String(mon.game_species_id))+" · NIVEL "+(calculatedLevel||"—"));
   const stats=pokemonDetailStatSet(mon,baseStats,calculatedLevel);
@@ -2905,7 +2975,7 @@ async function openPokemonDetail(mon){
     movesRoot.innerHTML='<div class="pokemon-detail-loading">Cargando datos de ataques…</div>';
     try{
       const details=await resolvePokemonDetailNames(mon);
-      if(document.getElementById("pokemonDetailModal")?.hidden)return;
+      if(requestId!==pokemonDetailRequestId||modal.hidden)return;
       movesRoot.replaceChildren();
       if(!details.moveDetails.length){
         movesRoot.innerHTML='<div class="pokemon-detail-loading">Sin ataques registrados.</div>';
@@ -2925,6 +2995,7 @@ async function openPokemonDetail(mon){
       setText("pokemonDetailAbility",details.ability);
       setText("pokemonDetailItem",details.item);
     }catch(error){
+      if(requestId!==pokemonDetailRequestId||modal.hidden)return;
       console.warn("No se pudieron cargar datos ampliados del Pokémon:",error);
       movesRoot.innerHTML='<div class="pokemon-detail-loading">Los ataques están guardados, pero no se pudo cargar su catálogo ampliado.</div>';
       setText("pokemonDetailAbility",mon.ability_id?"Habilidad #"+mon.ability_id:"—");
@@ -2936,12 +3007,12 @@ function bindPokemonDetailUI(){
   const close=document.getElementById("closePokemonDetail");
   if(!modal||modal.dataset.bound==="true")return;
   modal.dataset.bound="true";
-  close?.addEventListener("click",()=>{modal.hidden=true;document.body.classList.remove("pokemon-detail-open");});
+  close?.addEventListener("click",()=>{pokemonDetailRequestId++;modal.hidden=true;document.body.classList.remove("pokemon-detail-open");});
   modal.addEventListener("click",event=>{
-    if(event.target===modal){modal.hidden=true;document.body.classList.remove("pokemon-detail-open");}
+    if(event.target===modal){pokemonDetailRequestId++;modal.hidden=true;document.body.classList.remove("pokemon-detail-open");}
   });
   document.addEventListener("keydown",event=>{
-    if(event.key==="Escape"&&!modal.hidden){modal.hidden=true;document.body.classList.remove("pokemon-detail-open");}
+    if(event.key==="Escape"&&!modal.hidden){pokemonDetailRequestId++;modal.hidden=true;document.body.classList.remove("pokemon-detail-open");}
   });
 }
 
@@ -2963,7 +3034,7 @@ function renderPokemonCard(mon,{compact=false}={}){
   const imageWrap=document.createElement("div");imageWrap.className="pokemon-card-image";
   const img=document.createElement("img");
   img.src=pokemonSpriteUrl(mon);img.alt=pokemonDisplayName(mon);img.loading="lazy";img.decoding="async";img.hidden=!mon.species_id;
-  img.onerror=()=>{img.hidden=true;imageWrap.classList.add("is-missing");};
+  bindPokemonSpriteFallback(img,mon,()=>imageWrap.classList.add("is-missing"));
   imageWrap.append(img);
   const copy=document.createElement("div");copy.className="pokemon-card-copy";
   const name=document.createElement("strong");name.className="pokemon-card-name";
@@ -3055,10 +3126,9 @@ function renderPokemonBoxes(container,boxes){
         img.alt=pokemonName(mon.species_id);
         img.loading="lazy";
         img.decoding="async";
-        img.onerror=()=>{
-          img.hidden=true;
+        bindPokemonSpriteFallback(img,mon,()=>{
           slot.textContent="N.º "+String(mon.species_id).padStart(3,"0");
-        };
+        });
         slot.append(img);
         slot.title=(mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonName(mon.species_id))+(mon.shiny?" · Shiny":"");
         slot.tabIndex=0;
@@ -3143,6 +3213,25 @@ async function importPokemonSaveFile(file){
     if(!partyCount&&!occupied)throw new Error("No encontramos Pokémon en el equipo ni en el PC. Comprueba que sea una partida de Pokémon Negro 2 / Blanco 2.");
     const checksumBuffer=await crypto.subtle.digest("SHA-256",window.TypeLinkGen5SaveParser.normalizeSave(saveBuffer));
     const checksum=Array.from(new Uint8Array(checksumBuffer)).map(v=>v.toString(16).padStart(2,"0")).join("");
+
+    // Protect the previously synchronized snapshot from accidental replacement.
+    const {data:previousSnapshot,error:previousSnapshotError}=await authClient
+      .from("player_save_snapshots")
+      .select("save_checksum")
+      .eq("player_id",currentAuthUser.id)
+      .maybeSingle();
+    if(previousSnapshotError)throw previousSnapshotError;
+    if(previousSnapshot&&previousSnapshot.save_checksum!==checksum){
+      const confirmed=window.confirm(
+        "Ya tienes una partida sincronizada. Si continúas, esta nueva partida reemplazará los Pokémon y cajas guardados en TypeLink. El archivo SAV de tu ordenador no se modificará. ¿Quieres continuar?"
+      );
+      if(!confirmed){
+        status.textContent="IMPORTACIÓN CANCELADA · TU SINCRONIZACIÓN ANTERIOR SIGUE INTACTA";
+        status.className="save-import-status";
+        return;
+      }
+    }
+
     parsed.trainer.filename=file.name;
     parsed.trainer.file_size=file.size;
     parsed.trainer.source_format=saveFormatFromFile(file);
