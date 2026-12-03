@@ -2872,7 +2872,7 @@ async function openPokemonDetail(mon){
   setText("pokemonDetailMeta",(mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID interno "+String(mon.game_species_id))+" · NIVEL "+(mon.level||"—"));
   setText("pokemonDetailGender",mon.gender_flag===1?"♀":mon.gender_flag===2?"♂":"●");
   const sprite=document.getElementById("pokemonDetailSprite");
-  if(sprite){sprite.src=pokemonSpriteUrl(mon);sprite.alt=name;}
+  if(sprite){sprite.src=pokemonSpriteUrl(mon);sprite.alt=name;sprite.hidden=!mon.species_id;}
   const shiny=document.getElementById("pokemonDetailShiny");
   if(shiny)shiny.hidden=!mon.shiny;
   let baseStats=null, calculatedLevel=Number(mon.level)||null;
