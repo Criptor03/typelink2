@@ -2758,7 +2758,7 @@ async function resolveGen5ItemName(itemId){
     return "Objeto #"+id;
   }
 }
-async async function resolvePokemonDetailNames(mon){
+async function resolvePokemonDetailNames(mon){
   const result={moveDetails:[],ability:"—",item:"—"};
   const rawMoveIds=(mon.game_moves||mon.moves||[]).filter(id=>Number(id)>0);
   const moveIds=(mon.moves||[]).filter(id=>Number(id)>0);
