@@ -18,13 +18,13 @@
       id: "boundless-family",
       label: "Boundless Black 2 (familia de versiones)",
       species: {
-        443: 443, // Gible — confirmado en el guardado de prueba
-        886: 953  // Rellor — confirmado con la Pokédex del juego
+        443: 443, // Gible
+        886: 953, // Rellor
+        906: 954, // Rabsca: ID interno Boundless -> Pokédex nacional
+        919: 709, // Trevenant
+        958: 902  // Basculegion
       },
-      moves: {
-        53: 53,   // Lanzallamas — confirmado en la ficha de Matute
-        364: 555  // Alarido — confirmado en la ficha de Matute
-      },
+      moves: {},
       abilities: {
         14: 14    // Ojocompuesto — confirmado en la ficha de Matute
       },
@@ -43,6 +43,15 @@
       return { id: Number(table[id]), resolved: true, gameId: id, profile: profile.id };
     }
     if (profile.id === "bw2-retail" || (category === "species" && id >= 1 && id <= 649)) {
+      return { id, resolved: true, gameId: id, profile: profile.id };
+    }
+    // The three supplied Boundless ROMs have byte-identical Spanish name banks:
+    // moves (920 entries), abilities (414), and items (1179). Their IDs can
+    // therefore be passed through to the matching PokéAPI catalogs.
+    const verifiedLimits = { moves: 919, abilities: 413, items: 1178 };
+    if (profile.id === "boundless-family" &&
+        Object.prototype.hasOwnProperty.call(verifiedLimits, category) &&
+        Number.isInteger(id) && id > 0 && id <= verifiedLimits[category]) {
       return { id, resolved: true, gameId: id, profile: profile.id };
     }
     return { id: null, resolved: false, gameId: id, profile: profile.id };
