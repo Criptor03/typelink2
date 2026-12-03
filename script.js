@@ -2931,7 +2931,14 @@ async function openPokemonDetail(mon){
   setText("pokemonDetailMeta",(mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID interno "+String(mon.game_species_id))+" · NIVEL "+(mon.level||"—"));
   setText("pokemonDetailGender",mon.gender_flag===0?"♂":mon.gender_flag===1?"♀":"●");
   const sprite=document.getElementById("pokemonDetailSprite");
-  if(sprite){sprite.src=pokemonSpriteUrl(mon);sprite.alt=name;}
+  if(sprite){
+    sprite.hidden=false;
+    sprite.src=pokemonSpriteUrl(mon);
+    sprite.alt=name;
+    bindPokemonSpriteFallback(sprite,mon,()=>{
+      sprite.alt=name+" · sprite no disponible";
+    });
+  }
   const shiny=document.getElementById("pokemonDetailShiny");
   if(shiny)shiny.hidden=!mon.shiny;
   let baseStats=null, calculatedLevel=Number(mon.level)||null;
