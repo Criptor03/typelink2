@@ -2689,12 +2689,25 @@ function pokemonDisplayName(mon){
   if(mon?.species_id)return pokemonName(mon.species_id);
   return "Especie interna #"+String(mon?.game_species_id??"?");
 }
-function pokemonSpriteUrl(mon){
+function pokemonSpriteUrl(mon,forceDefaultGender=false){
   const id=Number(mon?.species_id)||0;
   if(!id)return "";
-  if(id>649)return "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"+(mon.shiny?"shiny/":"")+id+".png";
+  // Basculegion has visibly different male/female sprites. Preserve the
+  // PK5 gender flag instead of always rendering the default male artwork.
+  const genderSuffix=!forceDefaultGender&&id===902&&Number(mon?.gender_flag)===1?"-f":"";
+  if(id>649)return "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"+(mon.shiny?"shiny/":"")+id+genderSuffix+".png";
   const base="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/";
-  return base+(mon.shiny?"shiny/":"")+String(id)+".png";
+  return base+(mon.shiny?"shiny/":"")+String(id)+genderSuffix+".png";
+}
+function bindPokemonSpriteFallback(img,mon){
+  img.onerror=()=>{
+    if(Number(mon?.species_id)===902&&Number(mon?.gender_flag)===1&&!img.dataset.genderFallback){
+      img.dataset.genderFallback="true";
+      img.src=pokemonSpriteUrl(mon,true);
+      return;
+    }
+    img.hidden=true;
+  };
 }
 const pokemonDetailCache=new Map();
 const pokemonNatureNames=[
@@ -2981,7 +2994,8 @@ function renderPokemonCard(mon,{compact=false}={}){
   const imageWrap=document.createElement("div");imageWrap.className="pokemon-card-image";
   const img=document.createElement("img");
   img.src=pokemonSpriteUrl(mon);img.alt=pokemonDisplayName(mon);img.loading="lazy";img.decoding="async";img.hidden=!mon.species_id;
-  img.onerror=()=>{img.hidden=true;imageWrap.classList.add("is-missing");};
+  bindPokemonSpriteFallback(img,mon);
+  img.addEventListener("error",()=>imageWrap.classList.add("is-missing"),{once:true});
   imageWrap.append(img);
   const copy=document.createElement("div");copy.className="pokemon-card-copy";
   const name=document.createElement("strong");name.className="pokemon-card-name";
@@ -3070,6 +3084,7 @@ function renderPokemonBoxes(container,boxes){
       if(mon){
         const img=document.createElement("img");
         img.src=pokemonSpriteUrl(mon);
+        bindPokemonSpriteFallback(img,mon);
         img.alt=pokemonName(mon.species_id);
         img.loading="lazy";
         img.decoding="async";
