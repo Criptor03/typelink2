@@ -95,13 +95,13 @@
       friendship:d[0x14],
       nature_id:d[0x41],
       is_egg:Boolean(ivs&0x40000000),
-      gender_flag:d[0x40],
+      gender_flag:(d[0x40]>>>1)&0x03,
       form:(d[0x40]>>>3)&0x1f,
       shiny:((pid^u32(d,0x0c))&0xFFFF) < 8,
       moves:[u16(d,0x28),u16(d,0x2A),u16(d,0x2C),u16(d,0x2E)],
       game_moves:[u16(d,0x28),u16(d,0x2A),u16(d,0x2C),u16(d,0x2E)],
       move_pp:[d[0x30]&0x3f,d[0x31]&0x3f,d[0x32]&0x3f,d[0x33]&0x3f],
-      move_pp_ups:[d[0x30]>>>6,d[0x31]>>>6,d[0x32]>>>6,d[0x33]>>>6],
+      move_pp_ups:[d[0x34]&0x03,d[0x35]&0x03,d[0x36]&0x03,d[0x37]&0x03],
       evs:[d[0x18],d[0x19],d[0x1A],d[0x1B],d[0x1C],d[0x1D]],
       ivs:[
         ivs&31,(ivs>>>5)&31,(ivs>>>10)&31,(ivs>>>15)&31,(ivs>>>20)&31,(ivs>>>25)&31
@@ -113,7 +113,7 @@
       pokemon.current_hp=u16(stats,0x8e-0x88);
       pokemon.max_hp=u16(stats,0x90-0x88);
       pokemon.current_stats={
-        hp:pokemon.max_hp,
+        hp:pokemon.current_hp,
         attack:u16(stats,0x92-0x88),
         defense:u16(stats,0x94-0x88),
         speed:u16(stats,0x96-0x88),
@@ -205,7 +205,7 @@
     }
     return {
       format:"gen5-b2w2",
-      parser_version:"typelink-sync-adaptive-2.0.0",
+      parser_version:"typelink-sync-adaptive-2.1.0",
       compatibility_profile:profileId,
       compatibility_label:compatibility?.profiles?.[profileId]?.label||"Pokémon Negro 2 / Blanco 2",
       trainer,
