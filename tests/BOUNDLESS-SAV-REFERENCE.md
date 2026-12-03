@@ -86,3 +86,28 @@ La referencia técnica de investigación de ROMs Gen 5 consultada identifica los
 La misma referencia separa claramente `a/0/2/1` como datos de movimientos (atributos de batalla) y `a/0/0/2` como mensajes/nombres. Esto confirma que los IDs guardados deben resolverse contra los bancos de texto y que los atributos de movimientos deben leerse del NARC de movimientos, no del texto.
 
 **Límite importante:** estos índices son la referencia del orden retail. Aunque los cuatro ROMs son de la familia Boundless Black 2, todavía hay que verificar que el aleatorizador no haya reordenado o sustituido esos bancos. La compatibilidad final debe comprobar las entradas reales de cada ROM y el idioma, antes de activar un mapeo. No se da por validado aún el nombre español de ningún ID de la muestra.
+
+
+## Extracción y comparación de los bancos de nombres
+
+Se implementó un lector de mensajes Gen 5 siguiendo el formato documentado por PPRE (`gen5get`): cabecera con bloques/entradas, tabla de offsets y cantidades de caracteres, y descifrado de cadenas con la clave rotatoria del formato. Se extrajeron los bancos españoles del NARC `a/0/0/2` en los tres ROMs suministrados.
+
+Los bancos extraídos coinciden **entrada por entrada** entre el ROM original, el aleatorio `867981` y el aleatorio `518372`:
+
+| Banco | Índice | Entradas | Comparación |
+|---|---:|---:|---|
+| Nombres de especies | 90 | 1086 | Idéntico en los 3 ROMs |
+| Nombres de objetos | 64 | 1179 | Idéntico en los 3 ROMs |
+| Nombres de habilidades | 374 | 414 | Idéntico en los 3 ROMs |
+| Nombres de movimientos | 403 | 920 | Idéntico en los 3 ROMs |
+
+Los IDs de los cuatro Pokémon del SAV se resuelven con los nombres españoles extraídos: **443 Gible**, **906 Rabsca**, **919 Trevenant** y **958 Basculegion**. Los movimientos del equipo también se resuelven por su ID interno, por ejemplo: 450 Picadura, 375 Psico-cambio, 42 Pin Misil, 53 Lanzallamas, 364 Amago, 588 Escudo Real y 909 Relámpago Súbito. Las habilidades 8, 28, 30 y 33 se leen como Velo Arena, Sincronía, Cura Natural y Nado Rápido, respectivamente.
+
+Los índices internos de especie no siempre son números de Pokédex nacional. Para que el visor pueda pedir el nombre y sprite correctos a los catálogos externos, las equivalencias confirmadas de esta muestra son: 443→443 (Gible), 906→954 (Rabsca), 919→709 (Trevenant) y 958→902 (Basculegion). La equivalencia 886→953 (Rellor) ya estaba documentada en la Pokédex del juego.
+
+**Cambio aplicado en `src/typelink-compatibility.js`:**
+- Añadidas las equivalencias nacionales verificadas para 906, 919 y 958.
+- Eliminada la conversión errónea 364→555: el banco de texto identifica el movimiento 364 como Amago, no Alarido.
+- Los IDs de movimientos, habilidades y objetos dentro de los rangos de los bancos verificados se conservan sin conversión, en lugar de quedar marcados como desconocidos.
+
+Esta verificación cubre los tres ROMs concretos entregados y los IDs mencionados. No demuestra que cualquier futura versión de Boundless mantenga los mismos bancos; una ROM distinta deberá volver a compararse.
