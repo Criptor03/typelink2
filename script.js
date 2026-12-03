@@ -2740,7 +2740,7 @@ function localizedName(data){
 // These names were verified against the Spanish text bank in the supplied ROMs.
 const BOUNDLESS_VERIFIED_MOVE_NAMES={
   10:"Arañazo",42:"Pin Misil",53:"Lanzallamas",91:"Excavar",
-  116:"Foco Energía",158:"Hiperrayo Colmillo",224:"Megacuerno",
+  116:"Foco Energía",158:"Hip.Colmillo",224:"Megacuerno",
   364:"Amago",375:"Psico-cambio",450:"Picadura",498:"Guardia Baja",
   531:"Arrumaco",566:"Golpe Fantasma",588:"Escudo Real",909:"Relámpago Súbito"
 };
