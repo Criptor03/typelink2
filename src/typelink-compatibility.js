@@ -35,13 +35,15 @@
   function resolve(profileId, category, gameId) {
     const id = Number(gameId);
     const profile = PROFILES[profileId] || PROFILES["bw2-retail"];
-    if (id === 0) return { id: 0, resolved: true, profile: profile.id };
+    // Preserve the original ROM ID on every result. The UI needs it to pair
+    // the translated ID with the correct move slot and PP values.
+    if (id === 0) return { id: 0, resolved: true, gameId: id, profile: profile.id };
     const table = profile[category] || {};
     if (Object.prototype.hasOwnProperty.call(table, id)) {
-      return { id: Number(table[id]), resolved: true, profile: profile.id };
+      return { id: Number(table[id]), resolved: true, gameId: id, profile: profile.id };
     }
     if (profile.id === "bw2-retail" || (category === "species" && id >= 1 && id <= 649)) {
-      return { id, resolved: true, profile: profile.id };
+      return { id, resolved: true, gameId: id, profile: profile.id };
     }
     return { id: null, resolved: false, gameId: id, profile: profile.id };
   }
