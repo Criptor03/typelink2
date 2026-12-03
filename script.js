@@ -3201,6 +3201,25 @@ async function importPokemonSaveFile(file){
     if(!partyCount&&!occupied)throw new Error("No encontramos Pokémon en el equipo ni en el PC. Comprueba que sea una partida de Pokémon Negro 2 / Blanco 2.");
     const checksumBuffer=await crypto.subtle.digest("SHA-256",window.TypeLinkGen5SaveParser.normalizeSave(saveBuffer));
     const checksum=Array.from(new Uint8Array(checksumBuffer)).map(v=>v.toString(16).padStart(2,"0")).join("");
+
+    // Protect the previously synchronized snapshot from accidental replacement.
+    const {data:previousSnapshot,error:previousSnapshotError}=await authClient
+      .from("player_save_snapshots")
+      .select("save_checksum")
+      .eq("player_id",currentAuthUser.id)
+      .maybeSingle();
+    if(previousSnapshotError)throw previousSnapshotError;
+    if(previousSnapshot&&previousSnapshot.save_checksum!==checksum){
+      const confirmed=window.confirm(
+        "Ya tienes una partida sincronizada. Si continúas, esta nueva partida reemplazará los Pokémon y cajas guardados en TypeLink. El archivo SAV de tu ordenador no se modificará. ¿Quieres continuar?"
+      );
+      if(!confirmed){
+        status.textContent="IMPORTACIÓN CANCELADA · TU SINCRONIZACIÓN ANTERIOR SIGUE INTACTA";
+        status.className="save-import-status";
+        return;
+      }
+    }
+
     parsed.trainer.filename=file.name;
     parsed.trainer.file_size=file.size;
     parsed.trainer.source_format=saveFormatFromFile(file);
