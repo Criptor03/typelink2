@@ -5251,3 +5251,6 @@ body{
   .admin-home-hero-editor{grid-template-columns:1fr}
   .admin-home-hero-preview-banner{min-height:260px}
 }
+
+/* Global safety net: hidden dialogs/overlays must never intercept clicks. */
+[hidden]{display:none!important}
