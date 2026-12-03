@@ -51,8 +51,9 @@
     const hasBoundlessIds = (parsedParty || []).some(mon =>
       mon && (mon.species_id > 649 || mon.moves?.some(move => move > 559))
     );
-    // A 1 MiB dual-slot export plus post-Gen-5 IDs identifies the tested Boundless family.
-    if (bytes.length >= 0x100000 && gameVersion === 23 && hasBoundlessIds) {
+    // Boundless exports in the supplied sample are 1 MiB. Keep the post-Gen-5
+    // ID check as a secondary signature for compatible exports with a different wrapper.
+    if (gameVersion === 23 && (bytes.length >= 0x100000 || hasBoundlessIds)) {
       return PROFILES["boundless-family"].id;
     }
     return PROFILES["bw2-retail"].id;
