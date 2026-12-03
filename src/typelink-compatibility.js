@@ -39,7 +39,7 @@
     if (Object.prototype.hasOwnProperty.call(table, id)) {
       return { id: Number(table[id]), resolved: true, profile: profile.id };
     }
-    if (profile.id === "bw2-retail") {
+    if (profile.id === "bw2-retail" || (category === "species" && id >= 1 && id <= 649)) {
       return { id, resolved: true, profile: profile.id };
     }
     return { id: null, resolved: false, gameId: id, profile: profile.id };
