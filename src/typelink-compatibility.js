@@ -35,6 +35,7 @@
   function resolve(profileId, category, gameId) {
     const id = Number(gameId);
     const profile = PROFILES[profileId] || PROFILES["bw2-retail"];
+    if (id === 0) return { id: 0, resolved: true, profile: profile.id };
     const table = profile[category] || {};
     if (Object.prototype.hasOwnProperty.call(table, id)) {
       return { id: Number(table[id]), resolved: true, profile: profile.id };
