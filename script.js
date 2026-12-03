@@ -25,7 +25,8 @@ const POKEMON_TYPES = [
   {slug:"fantasma",name:"Fantasma",color:"#735797",icon:"https://play.pokemonshowdown.com/sprites/typeicons/Ghost.png"},
   {slug:"dragon",name:"Dragón",color:"#6F35FC",icon:"https://play.pokemonshowdown.com/sprites/typeicons/Dragon.png"},
   {slug:"siniestro",name:"Siniestro",color:"#705746",icon:"https://play.pokemonshowdown.com/sprites/typeicons/Dark.png"},
-  {slug:"acero",name:"Acero",color:"#B7B7CE",icon:"https://play.pokemonshowdown.com/sprites/typeicons/Steel.png"}
+  {slug:"acero",name:"Acero",color:"#B7B7CE",icon:"https://play.pokemonshowdown.com/sprites/typeicons/Steel.png"},
+  {slug:"hada",name:"Hada",color:"#EE99AC",icon:"https://play.pokemonshowdown.com/sprites/typeicons/Fairy.png"}
 ];
 
 const TRAMO_MILESTONES = [
