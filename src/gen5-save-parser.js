@@ -172,7 +172,7 @@
       if(!mon)return mon;
       if(!compatibility)return mon;
       const species=compatibility.resolvePokemon(profileId,mon.game_species_id);
-      const moves=(mon.game_moves||mon.moves||[]).map(id=>id>0?{...compatibility.resolveMove(profileId,id),gameId:id}:{id:0,gameId:0,resolved:true});
+      const moves=(mon.game_moves||mon.moves||[]).map(id=>id>0?compatibility.resolveMove(profileId,id):{id:0,resolved:true});
       const ability=compatibility.resolveAbility(profileId,mon.game_ability_id);
       const item=compatibility.resolveItem(profileId,mon.game_held_item_id);
       mon.compatibility_profile=profileId;
