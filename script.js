@@ -3052,15 +3052,15 @@ function renderPokemonBoxes(container,boxes){
       if(mon){
         const img=document.createElement("img");
         img.src=pokemonSpriteUrl(mon);
-        img.alt=pokemonName(mon.species_id);
+        img.alt=pokemonDisplayName(mon);img.hidden=!mon.species_id;
         img.loading="lazy";
         img.decoding="async";
         img.onerror=()=>{
           img.hidden=true;
-          slot.textContent="N.º "+String(mon.species_id).padStart(3,"0");
+          slot.textContent=mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID "+String(mon.game_species_id);
         };
         slot.append(img);
-        slot.title=(mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonName(mon.species_id))+(mon.shiny?" · Shiny":"");
+        slot.title=(mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonDisplayName(mon))+(mon.shiny?" · Shiny":"");
         slot.tabIndex=0;
         slot.setAttribute("role","button");
         slot.setAttribute("aria-label","Ver datos de "+(mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonName(mon.species_id)));
