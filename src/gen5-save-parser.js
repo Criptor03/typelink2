@@ -131,9 +131,28 @@
     if(bytes.length>0x80000){
       const tailStart=bytes.length-122;
       const marker=new TextDecoder("ascii",{fatal:false}).decode(bytes.slice(tailStart,Math.min(bytes.length,tailStart+16)));
-      if(marker.includes(DSV_FOOTER_MARKER))return bytes.slice(0,0x80000);
-      // Some emulators append non-standard data. The Gen 5 raw save is still the first 512 KiB.
-      return bytes.slice(0,0x80000);
+      if(marker.includes(DSV_FOOTER_MARKER)){
+        if(bytes.length!==0x80000+122)throw new Error("El archivo DSV tiene un tamaño inesperado; no se ha seleccionado ningún bloque para evitar leer una copia incorrecta.");
+        return bytes.slice(0,0x80000);
+      }
+      // Some exports contain two 512 KiB regions. Select only when the game
+      // version signature identifies exactly one B2W2 candidate; never guess
+      // between two plausible saves or silently take the first half.
+      if(bytes.length===0x100000){
+        const first=bytes.slice(0,0x80000);
+        const second=bytes.slice(0x80000,0x100000);
+        const firstVersion=first[GAME_VERSION_OFFSET];
+        const secondVersion=second[GAME_VERSION_OFFSET];
+        const firstIsB2W2=firstVersion===22||firstVersion===23;
+        const secondIsB2W2=secondVersion===22||secondVersion===23;
+        if(firstIsB2W2&&!secondIsB2W2)return first;
+        if(secondIsB2W2&&!firstIsB2W2)return second;
+        if(firstIsB2W2&&secondIsB2W2){
+          throw new Error("El archivo contiene dos bloques que parecen partidas de Negro 2 / Blanco 2. No podemos elegir con seguridad cuál es el más reciente; exporta la partida raw de 512 KiB desde tu emulador.");
+        }
+        throw new Error("No se encontró una región de 512 KiB identificable como Negro 2 / Blanco 2 dentro del archivo de 1 MiB.");
+      }
+      throw new Error("Formato de archivo ampliado no reconocido. Para evitar leer una copia incorrecta, exporta la partida raw de 512 KiB o el archivo DSV estándar.");
     }
     throw new Error("El archivo no tiene el tamaño esperado de una partida Gen 5 (512 KiB).");
   }
