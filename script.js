@@ -2758,7 +2758,7 @@ async function resolveGen5ItemName(itemId){
     return "Objeto #"+id;
   }
 }
-async function resolvePokemonDetailNames(mon){
+async async function resolvePokemonDetailNames(mon){
   const result={moveDetails:[],ability:"—",item:"—"};
   const rawMoveIds=(mon.game_moves||mon.moves||[]).filter(id=>Number(id)>0);
   const moveIds=(mon.moves||[]).filter(id=>Number(id)>0);
@@ -2896,7 +2896,7 @@ async function openPokemonDetail(mon){
   setText("pokemonStatHp",stats.hp);setText("pokemonStatAttack",stats.attack);setText("pokemonStatDefense",stats.defense);
   setText("pokemonStatSpAtk",stats.spAtk);setText("pokemonStatSpDef",stats.spDef);setText("pokemonStatSpeed",stats.speed);
   setText("pokemonDetailNature",pokemonNatureName(mon.nature_id));
-  setText("pokemonDetailAbility","Cargando…");setText("pokemonDetailItem",Number(mon.held_item_id)>0?"Cargando…":"Ninguno");
+  setText("pokemonDetailAbility","Cargando…");setText("pokemonDetailItem",mon.item_resolved===false?"Objeto interno #"+mon.game_held_item_id:(Number(mon.held_item_id)>0?"Cargando…":"Ninguno"));
   setText("pokemonDetailFriendship",mon.friendship??"—");
   fillPokemonTrainingGrid("pokemonDetailEvs",mon.evs);
   fillPokemonTrainingGrid("pokemonDetailIvs",mon.ivs);
@@ -2962,7 +2962,7 @@ function renderPokemonCard(mon,{compact=false}={}){
   article.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openPokemonDetail(mon);}});
   const imageWrap=document.createElement("div");imageWrap.className="pokemon-card-image";
   const img=document.createElement("img");
-  img.src=pokemonSpriteUrl(mon);img.alt=pokemonDisplayName(mon);img.loading="lazy";img.decoding="async";
+  img.src=pokemonSpriteUrl(mon);img.alt=pokemonDisplayName(mon);img.loading="lazy";img.decoding="async";img.hidden=!mon.species_id;
   img.onerror=()=>{img.hidden=true;imageWrap.classList.add("is-missing");};
   imageWrap.append(img);
   const copy=document.createElement("div");copy.className="pokemon-card-copy";
