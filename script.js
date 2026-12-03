@@ -2699,7 +2699,7 @@ function pokemonSpriteUrl(mon,forceDefaultGender=false){
   const base="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/";
   return base+(mon.shiny?"shiny/":"")+String(id)+genderSuffix+".png";
 }
-function bindPokemonSpriteFallback(img,mon){
+function bindPokemonSpriteFallback(img,mon,onFinalError){
   img.onerror=()=>{
     if(Number(mon?.species_id)===902&&Number(mon?.gender_flag)===1&&!img.dataset.genderFallback){
       img.dataset.genderFallback="true";
@@ -2707,6 +2707,7 @@ function bindPokemonSpriteFallback(img,mon){
       return;
     }
     img.hidden=true;
+    if(typeof onFinalError==="function")onFinalError();
   };
 }
 const pokemonDetailCache=new Map();
@@ -2994,8 +2995,7 @@ function renderPokemonCard(mon,{compact=false}={}){
   const imageWrap=document.createElement("div");imageWrap.className="pokemon-card-image";
   const img=document.createElement("img");
   img.src=pokemonSpriteUrl(mon);img.alt=pokemonDisplayName(mon);img.loading="lazy";img.decoding="async";img.hidden=!mon.species_id;
-  bindPokemonSpriteFallback(img,mon);
-  img.addEventListener("error",()=>imageWrap.classList.add("is-missing"),{once:true});
+  bindPokemonSpriteFallback(img,mon,()=>imageWrap.classList.add("is-missing"));
   imageWrap.append(img);
   const copy=document.createElement("div");copy.className="pokemon-card-copy";
   const name=document.createElement("strong");name.className="pokemon-card-name";
@@ -3084,14 +3084,12 @@ function renderPokemonBoxes(container,boxes){
       if(mon){
         const img=document.createElement("img");
         img.src=pokemonSpriteUrl(mon);
-        bindPokemonSpriteFallback(img,mon);
         img.alt=pokemonName(mon.species_id);
         img.loading="lazy";
         img.decoding="async";
-        img.onerror=()=>{
-          img.hidden=true;
+        bindPokemonSpriteFallback(img,mon,()=>{
           slot.textContent="N.º "+String(mon.species_id).padStart(3,"0");
-        };
+        });
         slot.append(img);
         slot.title=(mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonName(mon.species_id))+(mon.shiny?" · Shiny":"");
         slot.tabIndex=0;
