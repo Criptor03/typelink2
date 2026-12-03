@@ -2711,6 +2711,8 @@ function bindPokemonSpriteFallback(img,mon,onFinalError){
   };
 }
 const pokemonDetailCache=new Map();
+// Prevent slow API responses from a previous Pokémon overwriting the currently open detail modal.
+let pokemonDetailRequestId=0;
 const pokemonNatureNames=[
   "Fuerte","Huraña","Audaz","Firme","Pícara","Osada","Dócil","Plácida","Agitada","Floja",
   "Miedosa","Activa","Seria","Alegre","Ingenua","Modesta","Afable","Mansa","Tímida","Alocada",
@@ -2924,6 +2926,7 @@ function fillPokemonTrainingGrid(id,values){
 async function openPokemonDetail(mon){
   const modal=document.getElementById("pokemonDetailModal");
   if(!modal||!mon)return;
+  const requestId=++pokemonDetailRequestId;
   modal.hidden=false;
   document.body.classList.add("pokemon-detail-open");
   const name=mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonDisplayName(mon);
@@ -2956,6 +2959,7 @@ async function openPokemonDetail(mon){
       calculatedLevel=levelFromExp(mon.exp,growth);
     }
   }catch(error){console.warn("No se pudieron cargar los datos de estadísticas:",error);}
+  if(requestId!==pokemonDetailRequestId||modal.hidden)return;
   if(!calculatedLevel && mon.level)calculatedLevel=Number(mon.level);
   setText("pokemonDetailMeta",(mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID interno "+String(mon.game_species_id))+" · NIVEL "+(calculatedLevel||"—"));
   const stats=pokemonDetailStatSet(mon,baseStats,calculatedLevel);
@@ -2971,7 +2975,7 @@ async function openPokemonDetail(mon){
     movesRoot.innerHTML='<div class="pokemon-detail-loading">Cargando datos de ataques…</div>';
     try{
       const details=await resolvePokemonDetailNames(mon);
-      if(document.getElementById("pokemonDetailModal")?.hidden)return;
+      if(requestId!==pokemonDetailRequestId||modal.hidden)return;
       movesRoot.replaceChildren();
       if(!details.moveDetails.length){
         movesRoot.innerHTML='<div class="pokemon-detail-loading">Sin ataques registrados.</div>';
@@ -2991,6 +2995,7 @@ async function openPokemonDetail(mon){
       setText("pokemonDetailAbility",details.ability);
       setText("pokemonDetailItem",details.item);
     }catch(error){
+      if(requestId!==pokemonDetailRequestId||modal.hidden)return;
       console.warn("No se pudieron cargar datos ampliados del Pokémon:",error);
       movesRoot.innerHTML='<div class="pokemon-detail-loading">Los ataques están guardados, pero no se pudo cargar su catálogo ampliado.</div>';
       setText("pokemonDetailAbility",mon.ability_id?"Habilidad #"+mon.ability_id:"—");
@@ -3002,12 +3007,12 @@ function bindPokemonDetailUI(){
   const close=document.getElementById("closePokemonDetail");
   if(!modal||modal.dataset.bound==="true")return;
   modal.dataset.bound="true";
-  close?.addEventListener("click",()=>{modal.hidden=true;document.body.classList.remove("pokemon-detail-open");});
+  close?.addEventListener("click",()=>{pokemonDetailRequestId++;modal.hidden=true;document.body.classList.remove("pokemon-detail-open");});
   modal.addEventListener("click",event=>{
-    if(event.target===modal){modal.hidden=true;document.body.classList.remove("pokemon-detail-open");}
+    if(event.target===modal){pokemonDetailRequestId++;modal.hidden=true;document.body.classList.remove("pokemon-detail-open");}
   });
   document.addEventListener("keydown",event=>{
-    if(event.key==="Escape"&&!modal.hidden){modal.hidden=true;document.body.classList.remove("pokemon-detail-open");}
+    if(event.key==="Escape"&&!modal.hidden){pokemonDetailRequestId++;modal.hidden=true;document.body.classList.remove("pokemon-detail-open");}
   });
 }
 
