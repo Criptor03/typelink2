@@ -2870,7 +2870,7 @@ async function openPokemonDetail(mon){
   const name=mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonDisplayName(mon);
   setText("pokemonDetailName",name);
   setText("pokemonDetailMeta",(mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID interno "+String(mon.game_species_id))+" · NIVEL "+(mon.level||"—"));
-  setText("pokemonDetailGender",mon.gender_flag===1?"♀":mon.gender_flag===2?"♂":"●");
+  setText("pokemonDetailGender",mon.gender_flag===0?"♂":mon.gender_flag===1?"♀":"●");
   const sprite=document.getElementById("pokemonDetailSprite");
   if(sprite){sprite.src=pokemonSpriteUrl(mon);sprite.alt=name;}
   const shiny=document.getElementById("pokemonDetailShiny");
