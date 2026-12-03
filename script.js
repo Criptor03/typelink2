@@ -2668,8 +2668,8 @@ let boundlessSpeciesNamesCache=null;
 let boundlessDexByInternalId=new Map();
 let myPokemonSnapshot=null;
 
+function normalizePokemonCatalogName(value){
   return String(value||"").normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase().replace(/[^a-z0-9]/g,"");
-  return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 }
 async function loadPokemonNamesEs(){
   if(pokemonNamesEsCache&&boundlessSpeciesNamesCache)return pokemonNamesEsCache;
