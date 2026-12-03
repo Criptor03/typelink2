@@ -2701,11 +2701,9 @@ async function loadPokemonNamesEs(){
         fezandipti:"Fezandipiti",dudnsparce:"Dudunsparce",blacphalon:"Blacephalon",
         melenalet:"Melenaleteo",electrof:"Electrofuria",ferropalm:"Ferropalmas",
         ferrocu:"Ferrocuello",ferropol:"Ferropolilla",ferropld:"Ferropaladín",
-        ferroverd:"Ferroverdor",codcero:"Type: Null",
-        bramblghst:"Brambleghast",poltchgist:"Polteageist",basculgion:"Basculegion",
-        poltegeist:"Polteageist",stonjorner:"Stonjourner",ferropalm:"Iron Hands",
-        ferrocu:"Iron Jugulis",ferropol:"Iron Moth",ferropld:"Iron Valiant",
-        ferroverd:"Iron Leaves",electrof:"Iron Thorns"
+        ferroverd:"Ferroverdor",codcero:"Type: Null",bramblghst:"Brambleghast",
+        poltchgist:"Poltchageist",basculgion:"Basculegion",poltegeist:"Polteageist",
+        stonjorner:"Stonjourner"
       };
       boundlessDexByInternalId.clear();
       boundlessSpeciesNamesCache.forEach((rawName,index)=>{
