@@ -2664,33 +2664,87 @@ async function saveProfile(){
 
 
 let pokemonNamesEsCache=null;
+let boundlessSpeciesNamesCache=null;
+let boundlessDexByInternalId=new Map();
 let myPokemonSnapshot=null;
 
+function normalizePokemonCatalogName(value){
+  return String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+}
 async function loadPokemonNamesEs(){
-  if(pokemonNamesEsCache)return pokemonNamesEsCache;
-  try{
-    const response=await fetch("assets/pokemon-names-es.json",{cache:"force-cache"});
-    if(!response.ok)throw new Error("No se pudo cargar el catálogo de nombres Pokémon.");
-    pokemonNamesEsCache=await response.json();
-  }catch(error){
-    console.warn("No se pudo cargar el catálogo de nombres Pokémon:",error);
-    pokemonNamesEsCache=[];
+  if(pokemonNamesEsCache&&boundlessSpeciesNamesCache)return pokemonNamesEsCache;
+  if(!pokemonNamesEsCache){
+    try{
+      const response=await fetch("assets/pokemon-names-es.json",{cache:"force-cache"});
+      if(!response.ok)throw new Error("No se pudo cargar el catálogo de nombres Pokémon.");
+      pokemonNamesEsCache=await response.json();
+    }catch(error){
+      console.warn("No se pudo cargar el catálogo de nombres Pokémon:",error);
+      pokemonNamesEsCache=[];
+    }
+  }
+  if(!boundlessSpeciesNamesCache){
+    try{
+      const response=await fetch("assets/boundless-species-imwe.json?v=20261203-rom-catalog-1",{cache:"force-cache"});
+      if(!response.ok)throw new Error("No se pudo cargar el catálogo de especies Boundless.");
+      const catalog=await response.json();
+      boundlessSpeciesNamesCache=catalog.species||[];
+      const dexByName=new Map();
+      (pokemonNamesEsCache||[]).forEach((name,index)=>{
+        const key=normalizePokemonCatalogName(name);
+        if(key&&!dexByName.has(key))dexByName.set(key,index+1);
+      });
+      const aliases={
+        fletchindr:"Fletchinder",barrskewda:"Barraskewda",corvsquire:"Corvisquire",
+        corvknight:"Corviknight",kilwattrel:"Kilowattrel",centskorch:"Centiskorch",
+        crabmnable:"Crabominable",squawkbily:"Squawkabilly",meowscrada:"Meowscarada",
+        fezandipti:"Fezandipiti",dudnsparce:"Dudunsparce",blacphalon:"Blacephalon",
+        bramblghst:"Brambleghast",poltchgist:"Polteageist",basculgion:"Basculegion",
+        poltegeist:"Polteageist",stonjorner:"Stonjourner",ferropalm:"Iron Hands",
+        ferrocu:"Iron Jugulis",ferropol:"Iron Moth",ferropld:"Iron Valiant",
+        ferroverd:"Iron Leaves",electrof:"Iron Thorns"
+      };
+      boundlessDexByInternalId.clear();
+      boundlessSpeciesNamesCache.forEach((rawName,index)=>{
+        const internalId=Number(catalog.firstInternalId)+index;
+        const name=String(rawName||"").trim();
+        if(!name)return;
+        const key=normalizePokemonCatalogName(aliases[normalizePokemonCatalogName(name)]||name);
+        const dexId=dexByName.get(key);
+        if(dexId)boundlessDexByInternalId.set(internalId,{dexId,name});
+      });
+    }catch(error){
+      console.warn("No se pudo cargar el catálogo Boundless extraído de la ROM:",error);
+      boundlessSpeciesNamesCache=[];
+    }
   }
   return pokemonNamesEsCache;
 }
-
 function pokemonName(speciesId){
   const id=Number(speciesId);
   if(!id)return "Especie no identificada";
   return pokemonNamesEsCache?.[id-1]||("Pokémon #"+String(id).padStart(3,"0"));
 }
+function pokemonNationalDexId(mon){
+  const profile=mon?.compatibility_profile;
+  const internalId=Number(mon?.game_species_id);
+  if(profile==="boundless-family"&&internalId>649){
+    return boundlessDexByInternalId.get(internalId)?.dexId||0;
+  }
+  return Number(mon?.species_id)||((profile==="boundless-family"&&internalId>0&&internalId<=649)?internalId:0);
+}
 function pokemonDisplayName(mon){
   if(mon?.display_name)return mon.display_name;
-  if(mon?.species_id)return pokemonName(mon.species_id);
+  const dexId=pokemonNationalDexId(mon);
+  if(dexId)return pokemonName(dexId);
+  if(mon?.compatibility_profile==="boundless-family"){
+    const entry=boundlessDexByInternalId.get(Number(mon.game_species_id));
+    if(entry?.name)return entry.name;
+  }
   return "Especie interna #"+String(mon?.game_species_id??"?");
 }
 function pokemonSpriteUrl(mon,forceDefaultGender=false){
-  const id=Number(mon?.species_id)||0;
+  const id=pokemonNationalDexId(mon);
   if(!id)return "";
   // Basculegion has visibly different male/female sprites. Preserve the
   // PK5 gender flag instead of always rendering the default male artwork.
@@ -2931,7 +2985,7 @@ async function openPokemonDetail(mon){
   document.body.classList.add("pokemon-detail-open");
   const name=mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonDisplayName(mon);
   setText("pokemonDetailName",name);
-  setText("pokemonDetailMeta",(mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID interno "+String(mon.game_species_id))+" · NIVEL "+(mon.level||"—"));
+  setText("pokemonDetailMeta",(pokemonNationalDexId(mon)?"N.º "+String(pokemonNationalDexId(mon)).padStart(3,"0"):"ID interno "+String(mon.game_species_id))+" · NIVEL "+(mon.level||"—"));
   setText("pokemonDetailGender",mon.gender_flag===0?"♂":mon.gender_flag===1?"♀":"●");
   const sprite=document.getElementById("pokemonDetailSprite");
   if(sprite){
@@ -2946,8 +3000,9 @@ async function openPokemonDetail(mon){
   if(shiny)shiny.hidden=!mon.shiny;
   let baseStats=null, calculatedLevel=Number(mon.level)||null;
   try{
-    if(!mon.species_id)throw new Error("Especie sin equivalencia nacional en este perfil.");
-    const speciesData=await pokeApiJson("pokemon/"+mon.species_id);
+    const nationalDexId=pokemonNationalDexId(mon);
+    if(!nationalDexId)throw new Error("Especie sin equivalencia nacional en este perfil.");
+    const speciesData=await pokeApiJson("pokemon/"+nationalDexId);
     baseStats=["hp","attack","defense","speed","special-attack","special-defense"].map(name=>{
       const entry=speciesData.stats?.find(st=>st.stat?.name===name);
       return entry?.base_stat||0;
@@ -2961,7 +3016,7 @@ async function openPokemonDetail(mon){
   }catch(error){console.warn("No se pudieron cargar los datos de estadísticas:",error);}
   if(requestId!==pokemonDetailRequestId||modal.hidden)return;
   if(!calculatedLevel && mon.level)calculatedLevel=Number(mon.level);
-  setText("pokemonDetailMeta",(mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID interno "+String(mon.game_species_id))+" · NIVEL "+(calculatedLevel||"—"));
+  setText("pokemonDetailMeta",(pokemonNationalDexId(mon)?"N.º "+String(pokemonNationalDexId(mon)).padStart(3,"0"):"ID interno "+String(mon.game_species_id))+" · NIVEL "+(calculatedLevel||"—"));
   const stats=pokemonDetailStatSet(mon,baseStats,calculatedLevel);
   setText("pokemonStatHp",stats.hp);setText("pokemonStatAttack",stats.attack);setText("pokemonStatDefense",stats.defense);
   setText("pokemonStatSpAtk",stats.spAtk);setText("pokemonStatSpDef",stats.spDef);setText("pokemonStatSpeed",stats.speed);
@@ -3033,14 +3088,14 @@ function renderPokemonCard(mon,{compact=false}={}){
   article.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openPokemonDetail(mon);}});
   const imageWrap=document.createElement("div");imageWrap.className="pokemon-card-image";
   const img=document.createElement("img");
-  img.src=pokemonSpriteUrl(mon);img.alt=pokemonDisplayName(mon);img.loading="lazy";img.decoding="async";img.hidden=!mon.species_id;
+  img.src=pokemonSpriteUrl(mon);img.alt=pokemonDisplayName(mon);img.loading="lazy";img.decoding="async";img.hidden=!pokemonNationalDexId(mon);
   bindPokemonSpriteFallback(img,mon,()=>imageWrap.classList.add("is-missing"));
   imageWrap.append(img);
   const copy=document.createElement("div");copy.className="pokemon-card-copy";
   const name=document.createElement("strong");name.className="pokemon-card-name";
   name.textContent=mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonDisplayName(mon);
   const meta=document.createElement("span");meta.className="pokemon-card-meta";
-  meta.textContent=(mon.shiny?"✨ SHINY · ":"")+(mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID interno "+String(mon.game_species_id));
+  meta.textContent=(mon.shiny?"✨ SHINY · ":"")+(pokemonNationalDexId(mon)?"N.º "+String(pokemonNationalDexId(mon)).padStart(3,"0"):"ID interno "+String(mon.game_species_id));
   if(mon.level)meta.textContent+=" · NIVEL "+mon.level;
   copy.append(name,meta);
   article.append(imageWrap,copy);
