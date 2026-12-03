@@ -111,3 +111,32 @@ Los índices internos de especie no siempre son números de Pokédex nacional. P
 - Los IDs de movimientos, habilidades y objetos dentro de los rangos de los bancos verificados se conservan sin conversión, en lugar de quedar marcados como desconocidos.
 
 Esta verificación cubre los tres ROMs concretos entregados y los IDs mencionados. No demuestra que cualquier futura versión de Boundless mantenga los mismos bancos; una ROM distinta deberá volver a compararse.
+
+
+## Extracción real de los bancos españoles de los tres ROMs
+
+Se extrajo el NARC `a/0/0/2` de cada ROM y se descifraron los bancos Gen 5 con el esquema de cifrado de mensajes. Los cuatro archivos de banco son idénticos byte por byte entre el ROM original, el aleatorio 867981 y el aleatorio 518372:
+
+| Banco | Índice | Entradas | SHA-256 |
+|---|---:|---:|---|
+| Objetos | 64 | 1.179 | `8c03bc5de92f…` |
+| Especies | 90 | 1.086 | `00a3439119bd…` |
+| Habilidades | 374 | 414 | `ada79aab93ed…` |
+| Movimientos | 403 | 920 | `1e8a86bb212a…` |
+
+Los hashes completos se calcularon sobre cada archivo NARC interno; los prefijos se incluyen aquí para identificación rápida. Los bancos descifrados empiezan con una entrada vacía/reservada en el índice 0.
+
+### Nombres extraídos de los IDs guardados en el SAV
+
+| Especie interna | Nombre en banco de especies | Habilidad interna | Nombre de habilidad | Movimientos internos → nombres |
+|---:|---|---:|---|---|
+| 443 | Gible | 8 | Velo Arena | 450 Picadura · 375 Psico-cambio · 42 Pin Misil |
+| 906 | Rabsca | 28 | Sincronía | 53 Lanzallamas · 364 Amago · 588 Escudo Real · 158 Hip.Colmillo |
+| 919 | Trevenant | 30 | Cura Natural | 91 Excavar · 116 Foco Energía · 531 Arrumaco · 10 Arañazo |
+| 958 | Basculgion (texto exacto del banco) | 33 | Nado Rápido | 224 Megacuerno · 566 Golpe Fantasma · 909 Relámp. Súbito · 498 Guardia Baja |
+
+La tabla demuestra que el banco español puede resolver los nombres de esos IDs internos directamente. Para sprites y consultas de PokéAPI se requiere una traducción separada de especie interna a número de Pokédex nacional; no se debe reutilizar el ID interno como si fuera siempre el número nacional.
+
+**Corrección de una nota anterior:** el movimiento interno 364 aparece como **Amago** en el banco español extraído de los ROMs. Cualquier nota o equivalencia anterior que lo llamara “Alarido” es incorrecta y no debe utilizarse.
+
+Esta extracción confirma los catálogos de nombres de las tres ROMs suministradas, pero no valida automáticamente todas las especies, formas, habilidades o movimientos posibles de cualquier otra ROM aleatorizada.
