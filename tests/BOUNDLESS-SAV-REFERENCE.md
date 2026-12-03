@@ -58,3 +58,17 @@ Se volvió a descifrar cada registro PK5 usando el orden de bloques Gen 5 (permu
 | 958 | 33 | 33 / 91 / 104 | 224, 566, 909, 498 |
 
 Esta coincidencia es una comprobación directa adicional de que la muestra corresponde a la familia de datos de `518372` para estos cuatro Pokémon. Los IDs de movimientos todavía son IDs internos: falta localizar y validar la tabla de nombres de movimientos de esa ROM antes de mostrarlos como nombres. Tampoco se deben presentar como definitivos nombres de habilidad personalizados sin resolver su tabla de texto.
+
+
+## Localización de datos de movimientos y nombres
+
+Se ha localizado la estructura de recursos de B2W2 en los tres ROMs suministrados:
+
+- `a/0/2/1`: archivo NARC de datos de movimientos. En el ROM base contiene 920 entradas de 36 bytes cada una. Aquí se deben contrastar atributos de cada ID (tipo, potencia, precisión, PP y efectos), no extraer nombres.
+- `a/0/0/2`: archivo NARC de mensajes del sistema. La documentación técnica de los recursos B2W2 identifica aquí los bancos de nombres de especies, movimientos, habilidades y objetos.
+- `TEXT_BANK_MOVE_NAMES`, `TEXT_BANK_ABILITY_NAMES` y `TEXT_BANK_SPECIES_NAMES` son bancos separados. La tabla `generated/text_banks.txt` del proyecto de referencia pokebw2 confirma sus constantes y orden de bancos.
+- La rutina del juego carga un nombre de movimiento usando su ID como índice en `TEXT_BANK_MOVE_NAMES`. Por tanto, el visor debe usar el ID interno de la ROM concreta y su banco de texto correspondiente; no basta con asumir que un ID personalizado equivale al ID nacional de PokéAPI.
+
+Referencias técnicas consultadas: Project Pokémon RawDB (índice de recursos B2W2), investigación de ubicaciones NARC de Kaphotics y documentación/código de pokebw2 sobre bancos de texto y carga de nombres.
+
+**Pendiente:** extraer y validar el banco de texto real de los ROMs Boundless (incluidos los bancos localizados al español) y contrastar los IDs de los cuatro Pokémon de prueba. La ubicación de los recursos ya está identificada, pero todavía no se ha aprobado un mapeo de nombres para producción.
