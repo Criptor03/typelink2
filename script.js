@@ -2760,23 +2760,35 @@ async function resolveGen5ItemName(itemId){
 }
 async function resolvePokemonDetailNames(mon){
   const result={moveDetails:[],ability:"—",item:"—"};
-  const rawMoveIds=(mon.game_moves||mon.moves||[]).filter(id=>Number(id)>0);
-  const moveIds=(mon.moves||[]).filter(id=>Number(id)>0);
-  const [moves,abilityData]=await Promise.all([
-    Promise.all(moveIds.map(id=>pokeApiJson("move/"+id).catch(()=>null))),
+  // Keep each move attached to its original PK5 slot. Filtering IDs first can
+  // shift PP/PP-Up values when an empty move slot appears before a used slot,
+  // and matching by ID alone breaks when a Pokémon has duplicate moves.
+  const rawMoveSlots=(mon.game_moves||mon.moves||[]).map((rawId,slot)=>({
+    rawId:Number(rawId)||0,slot
+  })).filter(entry=>entry.rawId>0);
+  const [moveDetails,abilityData]=await Promise.all([
+    Promise.all(rawMoveSlots.map(async entry=>{
+      const {rawId,slot}=entry;
+      const resolution=mon.move_resolution?.[slot]||
+        (mon.move_resolution||[]).find(item=>Number(item.gameId)===rawId);
+      if(resolution&&!resolution.resolved)return {
+        id:rawId,name:"Movimiento interno #"+rawId,type:"",power:null,accuracy:null,
+        pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
+      };
+      const resolvedId=Number(resolution?.id??rawId);
+      const move=resolvedId>0?await pokeApiJson("move/"+resolvedId).catch(()=>null):null;
+      return move?{
+        id:move.id,name:localizedName(move),type:move.type?.name||"",
+        power:move.power,accuracy:move.accuracy,
+        pp:mon.move_pp?.[slot]??move.pp,ppUps:mon.move_pp_ups?.[slot]??0
+      }:{
+        id:rawId,name:"Movimiento #"+rawId,type:"",power:null,accuracy:null,
+        pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
+      };
+    })),
     Number(mon.ability_id)>0?pokeApiJson("ability/"+Number(mon.ability_id)).catch(()=>null):Promise.resolve(null)
   ]);
-  result.moveDetails=rawMoveIds.map((rawId,index)=>{
-    const resolution=(mon.move_resolution||[]).find(entry=>Number(entry.gameId)===Number(rawId));
-    const moveIndex=(mon.game_moves||[]).indexOf(rawId);
-    const move=moves[moveIds.indexOf(resolution?.id||rawId)];
-    if(resolution&&!resolution.resolved)return {id:rawId,name:"Movimiento interno #"+rawId,type:"",power:null,accuracy:null,pp:mon.move_pp?.[moveIndex]??"—",ppUps:mon.move_pp_ups?.[moveIndex]??0};
-    return move?{
-    id:move.id,name:localizedName(move),type:move.type?.name||"",
-    power:move.power,accuracy:move.accuracy,pp:mon.move_pp?.[index]??move.pp,
-    ppUps:mon.move_pp_ups?.[index]??0
-  }:{id:rawId,name:"Movimiento #"+rawId,type:"",power:null,accuracy:null,pp:mon.move_pp?.[moveIndex]??"—",ppUps:mon.move_pp_ups?.[moveIndex]??0};
-  });
+  result.moveDetails=moveDetails;
   if(abilityData)result.ability=localizedName(abilityData)||abilityData.name;
   else if(mon.ability_resolved===false)result.ability="Habilidad interna #"+mon.game_ability_id;
   result.item=mon.item_resolved===false?"Objeto interno #"+mon.game_held_item_id:await resolveGen5ItemName(mon.held_item_id);
