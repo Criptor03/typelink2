@@ -2734,7 +2734,7 @@ function pokemonNationalDexId(mon){
   return Number(mon?.species_id)||((profile==="boundless-family"&&internalId>0&&internalId<=649)?internalId:0);
 }
 function pokemonDisplayName(mon){
-  if(mon?.display_name)return mon.display_name;
+  if(mon?.display_name&&!String(mon.display_name).startsWith("Especie interna #"))return mon.display_name;
   const dexId=pokemonNationalDexId(mon);
   if(dexId)return pokemonName(dexId);
   if(mon?.compatibility_profile==="boundless-family"){
@@ -2755,7 +2755,7 @@ function pokemonSpriteUrl(mon,forceDefaultGender=false){
 }
 function bindPokemonSpriteFallback(img,mon,onFinalError){
   img.onerror=()=>{
-    if(Number(mon?.species_id)===902&&Number(mon?.gender_flag)===1&&!img.dataset.genderFallback){
+    if(pokemonNationalDexId(mon)===902&&Number(mon?.gender_flag)===1&&!img.dataset.genderFallback){
       img.dataset.genderFallback="true";
       img.src=pokemonSpriteUrl(mon,true);
       return;
