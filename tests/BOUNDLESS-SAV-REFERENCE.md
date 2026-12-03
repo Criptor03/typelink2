@@ -44,3 +44,17 @@ Estadísticas base y habilidades leídas de los tres ROMs suministrados:
 Esto demuestra que 867981 modifica las habilidades de estos cuatro registros, mientras que 518372 conserva esos valores frente al ROM original. Los números son IDs de habilidad almacenados en la tabla, no nombres localizados. No se deben convertir a nombres hasta validar el índice de habilidades de Boundless y la selección de habilidad efectiva de cada Pokémon.
 
 La comprobación anterior corrige una afirmación preliminar: la tabla sí es la tabla personal, no un archivo de cadenas. Aun así, no se debe extrapolar este resultado a todos los registros ni a todos los aleatorizadores.
+
+
+## Registros PK5 descifrados del equipo
+
+Se volvió a descifrar cada registro PK5 usando el orden de bloques Gen 5 (permutación por PID) y se comprobó el checksum. Los IDs de especie resultantes son **443, 906, 919 y 958**. En los cuatro casos, el byte de habilidad guardado coincide con la primera habilidad de su registro PersonalInfo en la ROM `518372`:
+
+| Especie | Habilidad guardada en PK5 | Slots de habilidad en ROM 518372 | Movimientos guardados (IDs internos) |
+|---:|---:|---|---|
+| 443 | 8 | 8 / 0 / 24 | 450, 375, 42 |
+| 906 | 28 | 28 / 28 / 140 | 53, 364, 588, 158 |
+| 919 | 30 | 30 / 119 / 139 | 91, 116, 531, 10 |
+| 958 | 33 | 33 / 91 / 104 | 224, 566, 909, 498 |
+
+Esta coincidencia es una comprobación directa adicional de que la muestra corresponde a la familia de datos de `518372` para estos cuatro Pokémon. Los IDs de movimientos todavía son IDs internos: falta localizar y validar la tabla de nombres de movimientos de esa ROM antes de mostrarlos como nombres. Tampoco se deben presentar como definitivos nombres de habilidad personalizados sin resolver su tabla de texto.
