@@ -25,8 +25,10 @@ Este documento registra el SAV de prueba disponible durante el desarrollo. Es un
 5. Mantener el importador en modo solo lectura; nunca escribir sobre el SAV.
 6. No declarar compatibilidad completa con Boundless/aleatorizadores hasta contrastar las tablas de la ROM concreta con IDs conocidos.
 
-## Estado
-La estructura de guardado B2W2 y los resultados de equipo/cajas de esta muestra están identificados. La resolución de los datos personalizados de Boundless y la validación visual de las cuatro fichas siguen pendientes. Esta referencia no equivale a una prueba integral aprobada.
+## Estado actual
+La estructura B2W2, los cuatro registros PK5 del equipo, los 720 espacios del PC y los bancos españoles de nombres de los tres ROMs suministrados han sido inspeccionados. Para esta muestra se han confirmado los nombres de especies, movimientos y habilidades indicados más abajo, además de las equivalencias de Pokédex nacional necesarias para los sprites.
+
+**Pendiente antes de producción:** prueba visual en navegador y prueba integral de importación con una sesión autenticada de Supabase. No hay una ejecución de CI registrada para la rama de trabajo. Esta referencia de datos no equivale a una aprobación integral del flujo.
 
 ## Verificación de la tabla personal de Boundless
 
@@ -158,3 +160,10 @@ Prueba sobre el SAV de referencia (solo lectura):
 - SHA-256 de la región normalizada: `16640d46ebfffca90e91249161fee9622a194a9dbf7ef9c71614da801749c973`.
 
 Esta comprobación evita seleccionar silenciosamente una mitad no identificada, pero no sustituye la prueba con exportaciones de otros emuladores.
+
+
+## Aclaración de estado y alcance
+
+Las secciones anteriores registran hallazgos en orden de investigación; algunas frases de "pendiente" describen etapas anteriores y quedaron superadas por las extracciones posteriores documentadas en este mismo archivo. El estado vigente es el de **Estado actual**: los bancos españoles de las tres ROMs aportadas se compararon entrada por entrada y se confirmaron los nombres enumerados para el SAV de referencia. Esto no autoriza a generalizar compatibilidad a otras ROMs, idiomas, builds o aleatorizadores.
+
+La interfaz y el flujo de importación aún requieren validación visual y autenticada. El archivo SAV de referencia se ha tratado en solo lectura; no se ha utilizado para modificar el guardado original ni para sobrescribir el snapshot existente de Supabase.
