@@ -114,6 +114,7 @@
       pokemon.max_hp=u16(stats,0x90-0x88);
       pokemon.current_stats={
         hp:pokemon.current_hp,
+        max_hp:pokemon.max_hp,
         attack:u16(stats,0x92-0x88),
         defense:u16(stats,0x94-0x88),
         speed:u16(stats,0x96-0x88),
@@ -155,8 +156,8 @@
       playtime_hours:u16(bytes,0x19424),
       playtime_minutes:bytes[0x19426],
       playtime_seconds:bytes[0x19427],
-      money:u32(bytes,0x21200),
-      badges:bytes[0x21204]
+      money:u32(bytes,0x21100),
+      badges:bytes[0x21104]
     };
     const party=[];
     for(let i=0;i<PARTY_COUNT;i++){
