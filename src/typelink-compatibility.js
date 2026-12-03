@@ -1,0 +1,68 @@
+/* TypeLink Sync — compatibility profiles for Gen 5-based ROM hacks.
+ * Unknown internal IDs are deliberately not guessed: unresolved entries stay visible
+ * as internal IDs instead of being mislabeled as a different National Dex species.
+ */
+(function(global){
+  "use strict";
+
+  const PROFILES = {
+    "bw2-retail": {
+      id: "bw2-retail",
+      label: "Pokémon Negro 2 / Blanco 2 original",
+      species: {},
+      moves: {},
+      abilities: {},
+      items: {}
+    },
+    "boundless-family": {
+      id: "boundless-family",
+      label: "Boundless Black 2 (familia de versiones)",
+      species: {
+        443: 443, // Gible — confirmado en el guardado de prueba
+        886: 953  // Rellor — confirmado con la Pokédex del juego
+      },
+      moves: {
+        53: 53,   // Lanzallamas — confirmado en la ficha de Matute
+        364: 555  // Alarido — confirmado en la ficha de Matute
+      },
+      abilities: {
+        14: 14    // Ojocompuesto — confirmado en la ficha de Matute
+      },
+      items: {}
+    }
+  };
+
+  function resolve(profileId, category, gameId) {
+    const id = Number(gameId);
+    const profile = PROFILES[profileId] || PROFILES["bw2-retail"];
+    const table = profile[category] || {};
+    if (Object.prototype.hasOwnProperty.call(table, id)) {
+      return { id: Number(table[id]), resolved: true, profile: profile.id };
+    }
+    if (profile.id === "bw2-retail") {
+      return { id, resolved: true, profile: profile.id };
+    }
+    return { id: null, resolved: false, gameId: id, profile: profile.id };
+  }
+
+  function detect(input, gameVersion, parsedParty) {
+    const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+    const hasBoundlessIds = (parsedParty || []).some(mon =>
+      mon && (mon.species_id > 649 || mon.moves?.some(move => move > 559))
+    );
+    // A 1 MiB dual-slot export plus post-Gen-5 IDs identifies the tested Boundless family.
+    if (bytes.length >= 0x100000 && gameVersion === 23 && hasBoundlessIds) {
+      return PROFILES["boundless-family"].id;
+    }
+    return PROFILES["bw2-retail"].id;
+  }
+
+  global.TypeLinkCompatibility = {
+    profiles: PROFILES,
+    detect,
+    resolvePokemon: (profileId, id) => resolve(profileId, "species", id),
+    resolveMove: (profileId, id) => resolve(profileId, "moves", id),
+    resolveAbility: (profileId, id) => resolve(profileId, "abilities", id),
+    resolveItem: (profileId, id) => resolve(profileId, "items", id)
+  };
+})(window);
