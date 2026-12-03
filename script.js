@@ -2680,12 +2680,21 @@ async function loadPokemonNamesEs(){
 }
 
 function pokemonName(speciesId){
-  return pokemonNamesEsCache?.[Number(speciesId)-1]||("Pokémon #"+String(speciesId).padStart(3,"0"));
+  const id=Number(speciesId);
+  if(!id)return "Especie no identificada";
+  return pokemonNamesEsCache?.[id-1]||("Pokémon #"+String(id).padStart(3,"0"));
 }
-
+function pokemonDisplayName(mon){
+  if(mon?.display_name)return mon.display_name;
+  if(mon?.species_id)return pokemonName(mon.species_id);
+  return "Especie interna #"+String(mon?.game_species_id??"?");
+}
 function pokemonSpriteUrl(mon){
+  const id=Number(mon?.species_id)||0;
+  if(!id)return "";
+  if(id>649)return "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"+(mon.shiny?"shiny/":"")+id+".png";
   const base="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/";
-  return base+(mon.shiny?"shiny/":"")+String(mon.species_id)+".png";
+  return base+(mon.shiny?"shiny/":"")+String(id)+".png";
 }
 const pokemonDetailCache=new Map();
 const pokemonNatureNames=[
@@ -2751,18 +2760,26 @@ async function resolveGen5ItemName(itemId){
 }
 async function resolvePokemonDetailNames(mon){
   const result={moveDetails:[],ability:"—",item:"—"};
+  const rawMoveIds=(mon.game_moves||mon.moves||[]).filter(id=>Number(id)>0);
   const moveIds=(mon.moves||[]).filter(id=>Number(id)>0);
   const [moves,abilityData]=await Promise.all([
     Promise.all(moveIds.map(id=>pokeApiJson("move/"+id).catch(()=>null))),
     Number(mon.ability_id)>0?pokeApiJson("ability/"+Number(mon.ability_id)).catch(()=>null):Promise.resolve(null)
   ]);
-  result.moveDetails=moves.map((move,index)=>move?{
+  result.moveDetails=rawMoveIds.map((rawId,index)=>{
+    const resolution=(mon.move_resolution||[]).find(entry=>Number(entry.gameId)===Number(rawId));
+    const moveIndex=(mon.game_moves||[]).indexOf(rawId);
+    const move=moves[moveIds.indexOf(resolution?.id||rawId)];
+    if(resolution&&!resolution.resolved)return {id:rawId,name:"Movimiento interno #"+rawId,type:"",power:null,accuracy:null,pp:mon.move_pp?.[moveIndex]??"—",ppUps:mon.move_pp_ups?.[moveIndex]??0};
+    return move?{
     id:move.id,name:localizedName(move),type:move.type?.name||"",
     power:move.power,accuracy:move.accuracy,pp:mon.move_pp?.[index]??move.pp,
     ppUps:mon.move_pp_ups?.[index]??0
-  }:{id:moveIds[index],name:"Movimiento #"+moveIds[index],type:"",power:null,accuracy:null,pp:mon.move_pp?.[index]??"—",ppUps:mon.move_pp_ups?.[index]??0});
+  }:{id:rawId,name:"Movimiento #"+rawId,type:"",power:null,accuracy:null,pp:mon.move_pp?.[moveIndex]??"—",ppUps:mon.move_pp_ups?.[moveIndex]??0};
+  });
   if(abilityData)result.ability=localizedName(abilityData)||abilityData.name;
-  result.item=await resolveGen5ItemName(mon.held_item_id);
+  else if(mon.ability_resolved===false)result.ability="Habilidad interna #"+mon.game_ability_id;
+  result.item=mon.item_resolved===false?"Objeto interno #"+mon.game_held_item_id:await resolveGen5ItemName(mon.held_item_id);
   return result;
 }
 function natureStatModifiers(natureId){
@@ -2850,9 +2867,9 @@ async function openPokemonDetail(mon){
   if(!modal||!mon)return;
   modal.hidden=false;
   document.body.classList.add("pokemon-detail-open");
-  const name=mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonName(mon.species_id);
+  const name=mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonDisplayName(mon);
   setText("pokemonDetailName",name);
-  setText("pokemonDetailMeta","N.º "+String(mon.species_id).padStart(3,"0")+" · NIVEL "+(mon.level||"—"));
+  setText("pokemonDetailMeta",(mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID interno "+String(mon.game_species_id))+" · NIVEL "+(mon.level||"—"));
   setText("pokemonDetailGender",mon.gender_flag===1?"♀":mon.gender_flag===2?"♂":"●");
   const sprite=document.getElementById("pokemonDetailSprite");
   if(sprite){sprite.src=pokemonSpriteUrl(mon);sprite.alt=name;}
@@ -2860,6 +2877,7 @@ async function openPokemonDetail(mon){
   if(shiny)shiny.hidden=!mon.shiny;
   let baseStats=null, calculatedLevel=Number(mon.level)||null;
   try{
+    if(!mon.species_id)throw new Error("Especie sin equivalencia nacional en este perfil.");
     const speciesData=await pokeApiJson("pokemon/"+mon.species_id);
     baseStats=["hp","attack","defense","speed","special-attack","special-defense"].map(name=>{
       const entry=speciesData.stats?.find(st=>st.stat?.name===name);
@@ -2873,7 +2891,7 @@ async function openPokemonDetail(mon){
     }
   }catch(error){console.warn("No se pudieron cargar los datos de estadísticas:",error);}
   if(!calculatedLevel && mon.level)calculatedLevel=Number(mon.level);
-  setText("pokemonDetailMeta","N.º "+String(mon.species_id).padStart(3,"0")+" · NIVEL "+(calculatedLevel||"—"));
+  setText("pokemonDetailMeta",(mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID interno "+String(mon.game_species_id))+" · NIVEL "+(calculatedLevel||"—"));
   const stats=pokemonDetailStatSet(mon,baseStats,calculatedLevel);
   setText("pokemonStatHp",stats.hp);setText("pokemonStatAttack",stats.attack);setText("pokemonStatDefense",stats.defense);
   setText("pokemonStatSpAtk",stats.spAtk);setText("pokemonStatSpDef",stats.spDef);setText("pokemonStatSpeed",stats.speed);
@@ -2939,19 +2957,19 @@ function renderPokemonCard(mon,{compact=false}={}){
   article.className="pokemon-card pokemon-card-clickable"+(compact?" pokemon-card-compact":"");
   article.tabIndex=0;
   article.setAttribute("role","button");
-  article.setAttribute("aria-label","Ver datos de "+(mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonName(mon.species_id)));
+  article.setAttribute("aria-label","Ver datos de "+(mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonDisplayName(mon)));
   article.addEventListener("click",()=>openPokemonDetail(mon));
   article.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openPokemonDetail(mon);}});
   const imageWrap=document.createElement("div");imageWrap.className="pokemon-card-image";
   const img=document.createElement("img");
-  img.src=pokemonSpriteUrl(mon);img.alt=pokemonName(mon.species_id);img.loading="lazy";img.decoding="async";
+  img.src=pokemonSpriteUrl(mon);img.alt=pokemonDisplayName(mon);img.loading="lazy";img.decoding="async";
   img.onerror=()=>{img.hidden=true;imageWrap.classList.add("is-missing");};
   imageWrap.append(img);
   const copy=document.createElement("div");copy.className="pokemon-card-copy";
   const name=document.createElement("strong");name.className="pokemon-card-name";
-  name.textContent=mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonName(mon.species_id);
+  name.textContent=mon.nickname&&mon.nickname_is_custom?mon.nickname:pokemonDisplayName(mon);
   const meta=document.createElement("span");meta.className="pokemon-card-meta";
-  meta.textContent=(mon.shiny?"✨ SHINY · ":"")+"N.º "+String(mon.species_id).padStart(3,"0");
+  meta.textContent=(mon.shiny?"✨ SHINY · ":"")+(mon.species_id?"N.º "+String(mon.species_id).padStart(3,"0"):"ID interno "+String(mon.game_species_id));
   if(mon.level)meta.textContent+=" · NIVEL "+mon.level;
   copy.append(name,meta);
   article.append(imageWrap,copy);
