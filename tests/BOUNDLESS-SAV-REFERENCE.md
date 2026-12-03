@@ -72,3 +72,17 @@ Se ha localizado la estructura de recursos de B2W2 en los tres ROMs suministrado
 Referencias técnicas consultadas: Project Pokémon RawDB (índice de recursos B2W2), investigación de ubicaciones NARC de Kaphotics y documentación/código de pokebw2 sobre bancos de texto y carga de nombres.
 
 **Pendiente:** extraer y validar el banco de texto real de los ROMs Boundless (incluidos los bancos localizados al español) y contrastar los IDs de los cuatro Pokémon de prueba. La ubicación de los recursos ya está identificada, pero todavía no se ha aprobado un mapeo de nombres para producción.
+
+
+## Índices de bancos de texto confirmados para B2W2
+
+La referencia técnica de investigación de ROMs Gen 5 consultada identifica los bancos del archivo `a/0/0/2` en el orden retail B2W2:
+
+- Especies: banco 90.
+- Objetos: banco 64.
+- Habilidades: banco 374.
+- Movimientos: banco 403.
+
+La misma referencia separa claramente `a/0/2/1` como datos de movimientos (atributos de batalla) y `a/0/0/2` como mensajes/nombres. Esto confirma que los IDs guardados deben resolverse contra los bancos de texto y que los atributos de movimientos deben leerse del NARC de movimientos, no del texto.
+
+**Límite importante:** estos índices son la referencia del orden retail. Aunque los cuatro ROMs son de la familia Boundless Black 2, todavía hay que verificar que el aleatorizador no haya reordenado o sustituido esos bancos. La compatibilidad final debe comprobar las entradas reales de cada ROM y el idioma, antes de activar un mapeo. No se da por validado aún el nombre español de ningún ID de la muestra.
