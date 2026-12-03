@@ -140,3 +140,21 @@ La tabla demuestra que el banco español puede resolver los nombres de esos IDs 
 **Corrección de una nota anterior:** el movimiento interno 364 aparece como **Amago** en el banco español extraído de los ROMs. Cualquier nota o equivalencia anterior que lo llamara “Alarido” es incorrecta y no debe utilizarse.
 
 Esta extracción confirma los catálogos de nombres de las tres ROMs suministradas, pero no valida automáticamente todas las especies, formas, habilidades o movimientos posibles de cualquier otra ROM aleatorizada.
+
+
+## Selección segura de archivos de 1 MiB
+
+La normalización ya no asume que la primera mitad de cualquier archivo grande sea la partida:
+- Para un archivo de exactamente 1 MiB, comprueba la firma de versión B2W2 en ambas regiones de 512 KiB.
+- Selecciona una región únicamente si una sola contiene versión 22 o 23.
+- Si ambas parecen partidas B2W2, o ninguna coincide, rechaza el archivo y pide exportar el SAV raw de 512 KiB. No intenta adivinar cuál es más reciente.
+- Para DSV estándar, acepta los 512 KiB de datos más el footer de 122 bytes. Otros tamaños ampliados no reconocidos se rechazan.
+
+Prueba sobre el SAV de referencia (solo lectura):
+- Primera región: versión 23 (Black 2).
+- Segunda región: byte de versión 255 (no es candidata B2W2).
+- Resultado esperado: seleccionar la primera región de 512 KiB.
+- SHA-256 del archivo completo: `d01bb62529f84038745d292b3a27bdcec985a994ebb436933149b747fcf787d8`.
+- SHA-256 de la región normalizada: `16640d46ebfffca90e91249161fee9622a194a9dbf7ef9c71614da801749c973`.
+
+Esta comprobación evita seleccionar silenciosamente una mitad no identificada, pero no sustituye la prueba con exportaciones de otros emuladores.
