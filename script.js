@@ -2854,6 +2854,12 @@ function pokemonDetailStatSet(mon,baseStats,level){
     hp:stats.hp,attack:stats.attack,defense:stats.defense,speed:stats.speed,
     spAtk:stats.special_attack,spDef:stats.special_defense
   };
+  // Boundless can alter a species' personal data. A PC PK5 record does not
+  // store its calculated battle stats, so never substitute PokéAPI base stats
+  // and present the result as exact. Party records still use their saved stats.
+  if(mon.compatibility_profile==="boundless-family"){
+    return {hp:"—",attack:"—",defense:"—",speed:"—",spAtk:"—",spDef:"—"};
+  }
   return calculatePokemonStats(mon,baseStats,level)||{
     hp:stats?.hp??mon.max_hp??mon.current_hp??"—",
     attack:stats?.attack??"—",
