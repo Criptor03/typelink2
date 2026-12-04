@@ -2666,7 +2666,46 @@ async function saveProfile(){
 let pokemonNamesEsCache=null;
 let boundlessSpeciesNamesCache=null;
 let boundlessDexByInternalId=new Map();
+let boundlessTextCatalogCache=null;
+let boundlessTextCatalogPromise=null;
 let myPokemonSnapshot=null;
+
+async function loadBoundlessTextCatalog(){
+  if(boundlessTextCatalogCache)return boundlessTextCatalogCache;
+  if(!boundlessTextCatalogPromise){
+    boundlessTextCatalogPromise=fetch("assets/boundless-text-catalog-imwe.json.gz?v=20261204-audit-2",{cache:"force-cache"})
+      .then(async response=>{
+        if(!response.ok)throw new Error("No se pudo cargar el catálogo local de texto Boundless.");
+        if(typeof DecompressionStream==="undefined")throw new Error("Este navegador no admite la descompresión local del catálogo.");
+        const compressed=await response.arrayBuffer();
+        const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+        return new Response(stream).json();
+      })
+      .then(catalog=>{
+        if(catalog?.rom!=="IMWE"||catalog?.banks?.moves?.names?.length!==920||
+          catalog?.banks?.abilities?.names?.length!==414||catalog?.banks?.items?.names?.length!==1179){
+          throw new Error("El catálogo Boundless IMWE no supera la validación de estructura.");
+        }
+        boundlessTextCatalogCache=catalog;
+        return catalog;
+      })
+      .catch(error=>{
+        boundlessTextCatalogPromise=null;
+        console.warn("Catálogo local Boundless no disponible; se usarán las resoluciones alternativas:",error);
+        return null;
+      });
+  }
+  return boundlessTextCatalogPromise;
+}
+function boundlessCatalogName(category,id){
+  const n=Number(id);
+  if(!Number.isInteger(n)||n<0)return "";
+  const value=boundlessTextCatalogCache?.banks?.[category]?.names?.[n];
+  if(typeof value!=="string")return "";
+  const cleaned=value.trim();
+  if(!cleaned||/^(?:-+|\?{2,})$/.test(cleaned))return "";
+  return cleaned;
+}
 
 function normalizePokemonCatalogName(value){
   return String(value||"").normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase().replace(/[^a-z0-9]/g,"");
