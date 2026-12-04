@@ -40,8 +40,9 @@ const TRAMO_MILESTONES = [
   {tramo:8,goal:"Derrotar a Lirio (7.º Gimnasio)"},
   {tramo:9,goal:"Derrotar a Ciprián (8.º Gimnasio)"},
   {tramo:10,goal:"Derrotar a Ghechis y Kyurem (Boquete Gigante)"},
-  {tramo:11,goal:"Derrotar a la Campeona Iris (Liga Pokémon)"},
-  {tramo:12,goal:"Consagrarse campeón Pokémon"}
+  {tramo:11,goal:"Consagrarse campeón Pokémon"},
+  {tramo:12,goal:"Tramo secreto",description:"Completar todo el postgame"},
+  {tramo:13,goal:"Acabar el Postgame"}
 ];
 
 const STORAGE_KEY = "typelink2-beta01-deck";
@@ -611,20 +612,24 @@ function renderDeck(){
   const currentStage = tramoActual > 0 ? TRAMO_MILESTONES[tramoActual-1] : null;
 
   setText("tramoNextNumber",finalTramo
-    ? "TRAMO ACTUAL · 12 / 12"
+    ? "TRAMO ACTUAL · 13 / 13"
     : "SIGUIENTE TRAMO · "+nextTramo+" / "+TRAMO_MILESTONES.length);
   setText("tramoNextGoal",finalTramo
-    ? "Consagrarse campeón Pokémon"
-    : (nextStage?.goal||"Ruta de TESELIA completada."));
+    ? "Postgame completado. Has terminado TypeLink 2."
+    : (nextStage?.tramo===12 ? "Tramo secreto · "+nextStage.description : (nextStage?.goal||"Ruta de TESELIA completada.")));
   setText("tramoCurrentStage",currentStage
-    ? "TRAMO ACTUAL: "+tramoActual+" / "+TRAMO_MILESTONES.length+" · "+currentStage.goal
+    ? "TRAMO ACTUAL: "+tramoActual+" / "+TRAMO_MILESTONES.length+" · "+(currentStage.tramo===12?"TRAMO SECRETO":currentStage.goal)
     : "AVENTURA SIN INICIAR · 0 / "+TRAMO_MILESTONES.length);
 
   let tramoHint="";
   if(!currentAuthUser){
     tramoHint="Inicia sesión para avanzar y recibir las recompensas del siguiente tramo.";
   }else if(finalTramo){
-    tramoHint="¡Te has consagrado Campeón Pokémon! Desde este momento ningún rival puede lanzarte cartas.";
+    tramoHint="¡Postgame completado! Has terminado TypeLink 2. Ya no puedes recibir cartas.";
+  }else if(tramoActual===11){
+    tramoHint="Eres Campeón Pokémon y estás protegido. El siguiente es un tramo secreto: al entrar al postgame volverán a poder lanzarte cartas.";
+  }else if(tramoActual===12){
+    tramoHint="Estás en el postgame: las cartas vuelven a estar activas. Al terminarlo avanzarás al tramo final protegido.";
   }else if(pendingSpins){
     tramoHint="Tienes "+totalSpins+" giros pendientes. Úsalos antes de avanzar.";
   }else if(freeSlots<normalSpinsPerTramo){
@@ -5770,9 +5775,13 @@ function renderTramoRoadmap(){
     "https://play.pokemonshowdown.com/sprites/trainers/drayden.png",
     "https://play.pokemonshowdown.com/sprites/trainers/marlon.png",
     "https://play.pokemonshowdown.com/sprites/trainers/ghetsis.png",
-    "https://play.pokemonshowdown.com/sprites/trainers/iris.png"
+    "https://play.pokemonshowdown.com/sprites/trainers/iris.png",
+    null,
+    null
   ];
-  TRAMO_MILESTONES.slice(0,11).forEach((stage,index)=>{
+  const visibleStages=TRAMO_MILESTONES.filter(stage=>stage.tramo!==12||tramoActual>=11)
+    .filter(stage=>stage.tramo!==13||tramoActual>=12);
+  visibleStages.forEach((stage,index)=>{
     const item=document.createElement("li");
     const completed=stage.tramo<tramoActual;
     const active=tramoActual>0&&stage.tramo===tramoActual;
@@ -5784,11 +5793,16 @@ function renderTramoRoadmap(){
     const art=document.createElement("span");
     art.className="tramo-roadmap-art";
     const img=document.createElement("img");
-    img.src=routeSprites[index];
-    img.alt="";
-    img.loading="lazy";
-    img.onerror=()=>{img.style.display="none";art.textContent=index===0?"●":"★";};
-    art.append(img);
+    if(routeSprites[index]){
+      img.src=routeSprites[index];
+      img.alt="";
+      img.loading="lazy";
+      img.onerror=()=>{img.style.display="none";art.textContent="★";};
+      art.append(img);
+    }else{
+      art.textContent=stage.tramo===12?"?":"★";
+      art.setAttribute("aria-label",stage.tramo===12?"Tramo secreto":"Tramo final");
+    }
     const number=document.createElement("span");
     number.className="tramo-roadmap-number";
     number.textContent=String(stage.tramo).padStart(2,"0");
@@ -5827,10 +5841,16 @@ function openTramoConfirmation(){
     notify("Libera al menos "+normalSpinsPerTramo+" espacio(s) en tu baraja antes de avanzar.");
     return;
   }
-  setText("tramoConfirmTitle","¿Seguro que quieres avanzar al Tramo "+nextTramo+"?");
-  setText("tramoConfirmGoal",stage.goal);
+  setText("tramoConfirmTitle",stage.tramo===12?"¿Entrar al Tramo secreto?":"¿Seguro que quieres avanzar al Tramo "+nextTramo+"?");
+  setText("tramoConfirmGoal",stage.tramo===12?"Completar todo el postgame":stage.goal);
   setText("tramoConfirmCards",cardsPerTramo+" CARTAS DE TRAMO");
   setText("tramoConfirmSpins",normalSpinsPerTramo+" GIROS NORMALES");
+  const warning=document.querySelector("#tramoConfirmModal .tramo-confirm-warning");
+  if(warning)warning.textContent=stage.tramo===12
+    ?"ADVERTENCIA: al entrar al postgame volverán a poder lanzarte cartas. Confirma solo si aceptas reactivar ese riesgo."
+    :stage.tramo===13
+      ?"Al completar el postgame alcanzarás el tramo final. Desde entonces ya no podrán lanzarte cartas."
+      :"Al confirmar, el avance y sus recompensas se registrarán en tu perfil.";
   const modal=document.getElementById("tramoConfirmModal");
   modal.hidden=false;
   document.getElementById("confirmTramoAdvance")?.focus();
