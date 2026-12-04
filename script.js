@@ -2879,9 +2879,9 @@ async function resolveGen5ItemName(itemId,fallbackDirectId=false){
 }
 async function resolvePokemonDetailNames(mon){
   const result={moveDetails:[],ability:"—",item:"—"};
-  // Keep each move attached to its original PK5 slot. Filtering IDs first can
-  // shift PP/PP-Up values when an empty move slot appears before a used slot,
-  // and matching by ID alone breaks when a Pokémon has duplicate moves.
+  const isBoundless=mon.compatibility_profile==="boundless-family";
+  if(isBoundless)await loadBoundlessTextCatalog();
+  // Keep each move attached to its original PK5 slot so PP/PP Ups never shift.
   const rawMoveSlots=(mon.game_moves||mon.moves||[]).map((rawId,slot)=>({
     rawId:Number(rawId)||0,slot
   })).filter(entry=>entry.rawId>0);
@@ -2890,31 +2890,48 @@ async function resolvePokemonDetailNames(mon){
       const {rawId,slot}=entry;
       const resolution=mon.move_resolution?.[slot]||
         (mon.move_resolution||[]).find(item=>Number(item.gameId)===rawId);
-      if(resolution&&!resolution.resolved)return {
-        id:rawId,name:"Movimiento interno #"+rawId,type:"",power:null,accuracy:null,
-        pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
-      };
+      const moveBank=boundlessTextCatalogCache?.banks?.moves?.names;
+      const hasLocalMoveSlot=isBoundless&&Array.isArray(moveBank)&&rawId>=0&&rawId<moveBank.length;
+      const localName=isBoundless?boundlessCatalogName("moves",rawId):"";
+      const canUseApiId=(!resolution||resolution.resolved)&&(!hasLocalMoveSlot||!!localName);
       const resolvedId=Number(resolution?.id??rawId);
-      const move=resolvedId>0?await pokeApiJson("move/"+resolvedId).catch(()=>null):null;
-      return move?{
-        id:move.id,name:localizedName(move),type:move.type?.name||"",
-        power:move.power,accuracy:move.accuracy,
-        pp:mon.move_pp?.[slot]??move.pp,ppUps:mon.move_pp_ups?.[slot]??0
-      }:{
-        id:rawId,name:"Movimiento #"+rawId,type:"",power:null,accuracy:null,
-        pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
+      const move=canUseApiId&&resolvedId>0
+        ?await pokeApiJson("move/"+resolvedId).catch(()=>null):null;
+      const name=localName||(isBoundless&&hasLocalMoveSlot?"Movimiento interno #"+rawId:
+        (move?localizedName(move):"")||(isBoundless?"Movimiento interno #"+rawId:"Movimiento #"+rawId));
+      return {
+        id:resolvedId||rawId,
+        name,
+        type:move?.type?.name||"",
+        power:move?.power??null,
+        accuracy:move?.accuracy??null,
+        pp:mon.move_pp?.[slot]??move?.pp??"—",
+        ppUps:mon.move_pp_ups?.[slot]??0
       };
     })),
-    Number(mon.compatibility_profile==="boundless-family"?(mon.game_ability_id??mon.ability_id):mon.ability_id)>0
-      ?pokeApiJson("ability/"+Number(mon.compatibility_profile==="boundless-family"?(mon.game_ability_id??mon.ability_id):mon.ability_id)).catch(()=>null)
+    !isBoundless&&Number(mon.ability_id)>0
+      ?pokeApiJson("ability/"+Number(mon.ability_id)).catch(()=>null)
       :Promise.resolve(null)
   ]);
   result.moveDetails=moveDetails;
-  if(mon.compatibility_profile==="boundless-family"){
-    const abilityId=Number(mon.game_ability_id??mon.ability_id);
-    result.ability=abilityData?localizedName(abilityData):"Habilidad interna #"+abilityId;
+  if(isBoundless){
+    const abilityId=Number(mon.game_ability_id??mon.ability_id)||0;
+    const abilityBank=boundlessTextCatalogCache?.banks?.abilities?.names;
+    const hasLocalAbilitySlot=Array.isArray(abilityBank)&&abilityId>=0&&abilityId<abilityBank.length;
+    const localAbility=boundlessCatalogName("abilities",abilityId);
+    const abilityResolution=mon.ability_resolution;
+    const canUseAbilityApi=(!abilityResolution||abilityResolution.resolved)&&!hasLocalAbilitySlot;
+    const abilityFallback=(!localAbility&&canUseAbilityApi&&abilityId>0)
+      ?await pokeApiJson("ability/"+Number(abilityResolution?.id??abilityId)).catch(()=>null):null;
+    result.ability=abilityId===0?"Sin habilidad":
+      (localAbility||(hasLocalAbilitySlot?"Habilidad interna #"+abilityId:"")||
+      (abilityFallback?localizedName(abilityFallback):"")||"Habilidad interna #"+abilityId);
     const itemId=Number(mon.game_held_item_id??mon.held_item_id)||0;
-    result.item=itemId===0?"Sin objeto":await resolveGen5ItemName(itemId,true);
+    const itemBank=boundlessTextCatalogCache?.banks?.items?.names;
+    const hasLocalItemSlot=Array.isArray(itemBank)&&itemId>=0&&itemId<itemBank.length;
+    result.item=itemId===0?"Sin objeto":
+      (boundlessCatalogName("items",itemId)||(hasLocalItemSlot?"Objeto interno #"+itemId:
+      await resolveGen5ItemName(itemId,true)));
     return result;
   }
   if(abilityData)result.ability=localizedName(abilityData)||abilityData.name;
