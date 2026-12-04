@@ -2793,17 +2793,9 @@ function localizedName(data){
   const name=data?.names?.find(entry=>entry.language?.name==="es");
   return name?.name||data?.name||"—";
 }
-// Boundless internal IDs are not guaranteed to match PokéAPI IDs.
-// These names were verified against the Spanish text bank in the supplied ROMs.
-const BOUNDLESS_VERIFIED_MOVE_NAMES={
-  10:"Arañazo",42:"Pin Misil",53:"Lanzallamas",91:"Excavar",
-  116:"Foco Energía",158:"Hip.Colmillo",224:"Megacuerno",
-  364:"Amago",375:"Psico-cambio",450:"Picadura",498:"Guardia Baja",
-  531:"Arrumaco",566:"Golpe Fantasma",588:"Escudo Real",909:"Relámpago Súbito"
-};
-const BOUNDLESS_VERIFIED_ABILITY_NAMES={
-  8:"Velo Arena",28:"Sincronía",30:"Cura Natural",33:"Nado Rápido"
-};
+// Boundless IDs are read from the original Gen 5 PK5 record.
+// The supplied IMWE ROM text banks confirm that move and ability IDs are
+// indexed from zero and correspond to the game's move/ability catalogs.
 const GEN5_ITEM_GAME_INDEX_URL="https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/item_game_indices.csv";
 let gen5ItemApiIdMapPromise=null;
 function loadGen5ItemApiIdMap(){
@@ -2853,15 +2845,6 @@ async function resolvePokemonDetailNames(mon){
       const {rawId,slot}=entry;
       const resolution=mon.move_resolution?.[slot]||
         (mon.move_resolution||[]).find(item=>Number(item.gameId)===rawId);
-      if(mon.compatibility_profile==="boundless-family"){
-        const verifiedName=BOUNDLESS_VERIFIED_MOVE_NAMES[rawId];
-        return {
-          id:rawId,
-          name:verifiedName||"Movimiento interno #"+rawId,
-          type:"",power:null,accuracy:null,
-          pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
-        };
-      }
       if(resolution&&!resolution.resolved)return {
         id:rawId,name:"Movimiento interno #"+rawId,type:"",power:null,accuracy:null,
         pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
@@ -2877,14 +2860,16 @@ async function resolvePokemonDetailNames(mon){
         pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
       };
     })),
-    Number(mon.ability_id)>0?pokeApiJson("ability/"+Number(mon.ability_id)).catch(()=>null):Promise.resolve(null)
+    Number(mon.compatibility_profile==="boundless-family"?(mon.game_ability_id??mon.ability_id):mon.ability_id)>0
+      ?pokeApiJson("ability/"+Number(mon.compatibility_profile==="boundless-family"?(mon.game_ability_id??mon.ability_id):mon.ability_id)).catch(()=>null)
+      :Promise.resolve(null)
   ]);
   result.moveDetails=moveDetails;
   if(mon.compatibility_profile==="boundless-family"){
     const abilityId=Number(mon.game_ability_id??mon.ability_id);
-    result.ability=BOUNDLESS_VERIFIED_ABILITY_NAMES[abilityId]||"Habilidad interna #"+abilityId;
-    result.item=Number(mon.game_held_item_id??mon.held_item_id)===0
-      ?"Sin objeto":"Objeto interno #"+Number(mon.game_held_item_id??mon.held_item_id);
+    result.ability=abilityData?localizedName(abilityData):"Habilidad interna #"+abilityId;
+    const itemId=Number(mon.game_held_item_id??mon.held_item_id)||0;
+    result.item=itemId===0?"Sin objeto":await resolveGen5ItemName(itemId);
     return result;
   }
   if(abilityData)result.ability=localizedName(abilityData)||abilityData.name;
