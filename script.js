@@ -5789,7 +5789,7 @@ function renderTramoRoadmap(){
     item.className="tramo-roadmap-item"+(completed?" is-complete":active?" is-active":next?" is-next":"");
     const connector=document.createElement("span");
     connector.className="tramo-roadmap-connector";
-    if(index<10)connector.setAttribute("aria-hidden","true");
+    if(index<visibleStages.length-1)connector.setAttribute("aria-hidden","true");
     const art=document.createElement("span");
     art.className="tramo-roadmap-art";
     const img=document.createElement("img");
@@ -5809,7 +5809,7 @@ function renderTramoRoadmap(){
     const copy=document.createElement("span");
     copy.className="tramo-roadmap-copy";
     const title=document.createElement("strong");
-    title.textContent=stage.goal;
+    title.textContent=stage.tramo===12?"Tramo secreto · Completar todo el postgame":stage.goal;
     const state=document.createElement("small");
     state.textContent=completed?"COMPLETADO":active?"EN CURSO":next?"SIGUIENTE":"PENDIENTE";
     copy.append(title,state);
