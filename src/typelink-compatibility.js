@@ -45,9 +45,9 @@
     if (profile.id === "bw2-retail" || (category === "species" && id >= 1 && id <= 649)) {
       return { id, resolved: true, gameId: id, profile: profile.id };
     }
-    // The three supplied Boundless ROMs have byte-identical Spanish name banks:
-    // moves (920 entries), abilities (414), and items (1179). Their IDs can
-    // therefore be passed through to the matching PokéAPI catalogs.
+    // The verified IMWE ROM has local Spanish text banks for moves (920),
+    // abilities (414), and items (1179). Keep raw IDs inside those exact
+    // bounds; TypeLink Sync resolves names from the bundled ROM text banks.
     const verifiedLimits = { moves: 919, abilities: 413, items: 1178 };
     if (profile.id === "boundless-family" &&
         Object.prototype.hasOwnProperty.call(verifiedLimits, category) &&
