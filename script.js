@@ -1784,7 +1784,7 @@ async function loadPlayers(){
   profiles.forEach(profile=>{
     const displayName=profile.display_name||"Entrenador";
     const trainerTramo=currentTramos[profile.id]||0;
-    const isChampion=trainerTramo>=12;
+    const isChampion=trainerTramo===11||trainerTramo>=13;
     const card=document.createElement("button");
     card.type="button";
     card.className="player-directory-card"+(isChampion?" is-champion":"");
@@ -1797,8 +1797,8 @@ async function loadPlayers(){
     const tramoBadge=document.createElement("small");
     tramoBadge.className="player-current-tramo"+(isChampion?" is-champion":"");
     tramoBadge.textContent=isChampion
-      ?"🏆 CAMPEÓN POKÉMON · TRAMO 12 / 12"
-      :"TRAMO ACTUAL · "+trainerTramo+" / 12"+(trainerTramo===0?" · SIN INICIAR":"");
+      ?"🏆 CAMPEÓN POKÉMON · "+(trainerTramo===11?"TRAMO 11 / 13":"TRAMO 13 / 13")
+      :"TRAMO ACTUAL · "+trainerTramo+" / 13"+(trainerTramo===0?" · SIN INICIAR":"");
     info.append(name,since,tramoBadge);
     const stats=document.createElement("div");stats.className="player-directory-stats";
     const totalCards=document.createElement("span");totalCards.className="player-directory-card-total";
@@ -1891,9 +1891,11 @@ async function showPublicPlayer(playerId,currentTramo=0){
   if(pokemonCta)pokemonCta.classList.remove("is-open");
   await showPublicPokemonSnapshot(playerId);
   bindPublicPokemonViewer();
-  const tramoLabel=currentTramo>=12
-    ?"🏆 CAMPEÓN POKÉMON · TRAMO 12 / 12"
-    :"TRAMO ACTUAL · "+Math.max(0,Number(currentTramo)||0)+" / 12";
+  const profileTramo=Math.max(0,Number(currentTramo)||0);
+  const profileChampion=profileTramo===11||profileTramo>=13;
+  const tramoLabel=profileChampion
+    ?"🏆 CAMPEÓN POKÉMON · TRAMO "+profileTramo+" / 13"
+    :"TRAMO ACTUAL · "+profileTramo+" / 13";
   setText("publicPlayerTramo",tramoLabel);
   modal.hidden=false;
 }
@@ -2249,7 +2251,7 @@ async function openCardAction(instanceId,mode){
         (profilesResult.data||[]).forEach(profile=>{
           if(profile.id===currentAuthUser.id)return;
           const trainerTramo=progressMap[profile.id]||0;
-          if(trainerTramo>=12)return;
+          if(trainerTramo===11||trainerTramo>=13)return;
           const option=document.createElement("option");
           option.value=profile.id;
           option.textContent=profile.display_name||"Entrenador";
@@ -2423,7 +2425,7 @@ async function openCardAction(instanceId,mode){
           const enrichedProfile={...profile,current_tramo:trainerTramo};
           cardActionTargetProfiles[profile.id]=enrichedProfile;
           if(profile.id===currentAuthUser.id)return;
-          const isChampion=mode==="use"&&trainerTramo>=12;
+          const isChampion=mode==="use"&&(trainerTramo===11||trainerTramo>=13);
           const option=document.createElement("option");
           option.value=profile.id;
           option.disabled=isChampion;
