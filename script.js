@@ -2819,15 +2819,21 @@ function loadGen5ItemApiIdMap(){
   });
   return gen5ItemApiIdMapPromise;
 }
-async function resolveGen5ItemName(itemId){
+async function resolveGen5ItemName(itemId,fallbackDirectId=false){
   const id=Number(itemId);
   if(!id)return "Sin objeto";
   try{
     const map=await loadGen5ItemApiIdMap();
     const apiId=map.get(id);
-    if(!apiId)return "Objeto #"+id;
-    const itemData=await pokeApiJson("item/"+apiId);
-    return localizedName(itemData)||itemData.name||("Objeto #"+id);
+    if(apiId){
+      const itemData=await pokeApiJson("item/"+apiId);
+      return localizedName(itemData)||itemData.name||("Objeto #"+id);
+    }
+    if(fallbackDirectId){
+      const itemData=await pokeApiJson("item/"+id).catch(()=>null);
+      if(itemData)return localizedName(itemData)||itemData.name||("Objeto #"+id);
+    }
+    return "Objeto #"+id;
   }catch(error){
     return "Objeto #"+id;
   }
@@ -2869,7 +2875,7 @@ async function resolvePokemonDetailNames(mon){
     const abilityId=Number(mon.game_ability_id??mon.ability_id);
     result.ability=abilityData?localizedName(abilityData):"Habilidad interna #"+abilityId;
     const itemId=Number(mon.game_held_item_id??mon.held_item_id)||0;
-    result.item=itemId===0?"Sin objeto":await resolveGen5ItemName(itemId);
+    result.item=itemId===0?"Sin objeto":await resolveGen5ItemName(itemId,true);
     return result;
   }
   if(abilityData)result.ability=localizedName(abilityData)||abilityData.name;
