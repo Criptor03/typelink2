@@ -2673,10 +2673,13 @@ let myPokemonSnapshot=null;
 async function loadBoundlessTextCatalog(){
   if(boundlessTextCatalogCache)return boundlessTextCatalogCache;
   if(!boundlessTextCatalogPromise){
-    boundlessTextCatalogPromise=fetch("assets/boundless-text-catalog-imwe.json?v=20261204-audit-1",{cache:"force-cache"})
-      .then(response=>{
+    boundlessTextCatalogPromise=fetch("assets/boundless-text-catalog-imwe.json.gz?v=20261204-audit-2",{cache:"force-cache"})
+      .then(async response=>{
         if(!response.ok)throw new Error("No se pudo cargar el catálogo local de texto Boundless.");
-        return response.json();
+        if(typeof DecompressionStream==="undefined")throw new Error("Este navegador no admite la descompresión local del catálogo.");
+        const compressed=await response.arrayBuffer();
+        const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+        return new Response(stream).json();
       })
       .then(catalog=>{
         if(catalog?.rom!=="IMWE"||catalog?.banks?.moves?.names?.length!==920||
