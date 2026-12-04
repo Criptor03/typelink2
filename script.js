@@ -5785,8 +5785,8 @@ function renderTramoRoadmap(){
     .filter(stage=>stage.tramo!==13||tramoActual>=12);
   visibleStages.forEach((stage,index)=>{
     const item=document.createElement("li");
-    const completed=stage.tramo<tramoActual;
-    const active=tramoActual>0&&stage.tramo===tramoActual;
+    const completed=stage.tramo<=tramoActual;
+    const active=tramoActual>0&&stage.tramo===tramoActual&&!completed;
     const next=stage.tramo===tramoActual+1;
     item.className="tramo-roadmap-item"+(completed?" is-complete":active?" is-active":next?" is-next":"");
     const connector=document.createElement("span");
