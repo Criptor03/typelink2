@@ -2668,7 +2668,44 @@ let boundlessSpeciesNamesCache=null;
 let boundlessDexByInternalId=new Map();
 let boundlessTextCatalogCache=null;
 let boundlessTextCatalogPromise=null;
+let boundlessPersonalCatalogCache=null;
+let boundlessPersonalCatalogPromise=null;
 let myPokemonSnapshot=null;
+
+async function loadBoundlessPersonalCatalog(){
+  if(boundlessPersonalCatalogCache)return boundlessPersonalCatalogCache;
+  if(!boundlessPersonalCatalogPromise){
+    boundlessPersonalCatalogPromise=fetch("assets/boundless-personal-imwe.json.gz?v=20261204-pc-stats-1",{cache:"force-cache"})
+      .then(async response=>{
+        if(!response.ok)throw new Error("No se pudo cargar la tabla personal Boundless.");
+        if(typeof DecompressionStream==="undefined")throw new Error("Este navegador no admite la descompresión del catálogo personal.");
+        const stream=new Blob([await response.arrayBuffer()]).stream().pipeThrough(new DecompressionStream("gzip"));
+        return new Response(stream).json();
+      })
+      .then(data=>{
+        if(data?.rom!=="IMWE"||!Array.isArray(data.records)||data.records.length!==1547){
+          throw new Error("La tabla personal Boundless no supera la validación de estructura.");
+        }
+        boundlessPersonalCatalogCache=data;
+        return data;
+      })
+      .catch(error=>{
+        boundlessPersonalCatalogPromise=null;
+        console.warn("No se pudo cargar la tabla personal Boundless:",error);
+        return null;
+      });
+  }
+  return boundlessPersonalCatalogPromise;
+}
+function boundlessPersonalRecord(internalSpeciesId){
+  const id=Number(internalSpeciesId);
+  const record=boundlessPersonalCatalogCache?.records?.[id];
+  if(!record||!Array.isArray(record[0])||record[0].length!==6||record[0].every(v=>Number(v)===0))return null;
+  return {baseStats:record[0].map(Number),growthRate:Number(record[1])};
+}
+function boundlessGrowthRateName(rate){
+  return ({0:"medium-fast",1:"erratic",2:"fluctuating",3:"medium-slow",4:"fast",5:"slow"})[Number(rate)]||"medium-fast";
+}
 
 async function loadBoundlessTextCatalog(){
   if(boundlessTextCatalogCache)return boundlessTextCatalogCache;
@@ -2999,11 +3036,12 @@ function pokemonDetailStatSet(mon,baseStats,level){
     hp:stats.hp,attack:stats.attack,defense:stats.defense,speed:stats.speed,
     spAtk:stats.special_attack,spDef:stats.special_defense
   };
-  // Boundless can alter a species' personal data. A PC PK5 record does not
-  // store its calculated battle stats, so never substitute PokéAPI base stats
-  // and present the result as exact. Party records still use their saved stats.
+  // Boundless PC PK5 records do not store calculated battle stats.
+  // Use the exact species personal-data record extracted from this ROM.
   if(mon.compatibility_profile==="boundless-family"){
-    return {hp:"—",attack:"—",defense:"—",speed:"—",spAtk:"—",spDef:"—"};
+    return calculatePokemonStats(mon,baseStats,level)||{
+      hp:"—",attack:"—",defense:"—",speed:"—",spAtk:"—",spDef:"—"
+    };
   }
   return calculatePokemonStats(mon,baseStats,level)||{
     hp:stats?.hp??mon.max_hp??mon.current_hp??"—",
@@ -3048,18 +3086,28 @@ async function openPokemonDetail(mon){
   if(shiny)shiny.hidden=!mon.shiny;
   let baseStats=null, calculatedLevel=Number(mon.level)||null;
   try{
-    const nationalDexId=pokemonNationalDexId(mon);
-    if(!nationalDexId)throw new Error("Especie sin equivalencia nacional en este perfil.");
-    const speciesData=await pokeApiJson("pokemon/"+nationalDexId);
-    baseStats=["hp","attack","defense","speed","special-attack","special-defense"].map(name=>{
-      const entry=speciesData.stats?.find(st=>st.stat?.name===name);
-      return entry?.base_stat||0;
-    });
-    if(!calculatedLevel && mon.exp!=null){
-      const growthUrl=speciesData.species?.url;
-      const speciesDataDetail=growthUrl?await pokeApiJson(growthUrl.replace("https://pokeapi.co/api/v2/","")):null;
-      const growth=speciesDataDetail?.growth_rate?.name||"medium-fast";
-      calculatedLevel=levelFromExp(mon.exp,growth);
+    if(mon.compatibility_profile==="boundless-family"){
+      const personalCatalog=await loadBoundlessPersonalCatalog();
+      const personal=boundlessPersonalRecord(mon.game_species_id??mon.species_id);
+      if(!personalCatalog||!personal)throw new Error("No hay datos personales verificados para la especie interna #"+String(mon.game_species_id??mon.species_id)+".");
+      baseStats=personal.baseStats;
+      if(!calculatedLevel&&mon.exp!=null){
+        calculatedLevel=levelFromExp(mon.exp,boundlessGrowthRateName(personal.growthRate));
+      }
+    }else{
+      const nationalDexId=pokemonNationalDexId(mon);
+      if(!nationalDexId)throw new Error("Especie sin equivalencia nacional en este perfil.");
+      const speciesData=await pokeApiJson("pokemon/"+nationalDexId);
+      baseStats=["hp","attack","defense","speed","special-attack","special-defense"].map(name=>{
+        const entry=speciesData.stats?.find(st=>st.stat?.name===name);
+        return entry?.base_stat||0;
+      });
+      if(!calculatedLevel&&mon.exp!=null){
+        const growthUrl=speciesData.species?.url;
+        const speciesDataDetail=growthUrl?await pokeApiJson(growthUrl.replace("https://pokeapi.co/api/v2/","")):null;
+        const growth=speciesDataDetail?.growth_rate?.name||"medium-fast";
+        calculatedLevel=levelFromExp(mon.exp,growth);
+      }
     }
   }catch(error){console.warn("No se pudieron cargar los datos de estadísticas:",error);}
   if(requestId!==pokemonDetailRequestId||modal.hidden)return;
