@@ -2878,9 +2878,9 @@ async function resolveGen5ItemName(itemId){
 }
 async function resolvePokemonDetailNames(mon){
   const result={moveDetails:[],ability:"—",item:"—"};
-  // Keep each move attached to its original PK5 slot. Filtering IDs first can
-  // shift PP/PP-Up values when an empty move slot appears before a used slot,
-  // and matching by ID alone breaks when a Pokémon has duplicate moves.
+  const isBoundless=mon.compatibility_profile==="boundless-family";
+  if(isBoundless)await loadBoundlessTextCatalog();
+  // Keep each move attached to its original PK5 slot so PP/PP Ups never shift.
   const rawMoveSlots=(mon.game_moves||mon.moves||[]).map((rawId,slot)=>({
     rawId:Number(rawId)||0,slot
   })).filter(entry=>entry.rawId>0);
@@ -2889,38 +2889,40 @@ async function resolvePokemonDetailNames(mon){
       const {rawId,slot}=entry;
       const resolution=mon.move_resolution?.[slot]||
         (mon.move_resolution||[]).find(item=>Number(item.gameId)===rawId);
-      if(mon.compatibility_profile==="boundless-family"){
-        const verifiedName=BOUNDLESS_VERIFIED_MOVE_NAMES[rawId];
-        return {
-          id:rawId,
-          name:verifiedName||"Movimiento interno #"+rawId,
-          type:"",power:null,accuracy:null,
-          pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
-        };
-      }
-      if(resolution&&!resolution.resolved)return {
-        id:rawId,name:"Movimiento interno #"+rawId,type:"",power:null,accuracy:null,
-        pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
-      };
+      const localName=isBoundless?boundlessCatalogName("moves",rawId):"";
+      const canUseApiId=!resolution||resolution.resolved;
       const resolvedId=Number(resolution?.id??rawId);
-      const move=resolvedId>0?await pokeApiJson("move/"+resolvedId).catch(()=>null):null;
-      return move?{
-        id:move.id,name:localizedName(move),type:move.type?.name||"",
-        power:move.power,accuracy:move.accuracy,
-        pp:mon.move_pp?.[slot]??move.pp,ppUps:mon.move_pp_ups?.[slot]??0
-      }:{
-        id:rawId,name:"Movimiento #"+rawId,type:"",power:null,accuracy:null,
-        pp:mon.move_pp?.[slot]??"—",ppUps:mon.move_pp_ups?.[slot]??0
+      const move=canUseApiId&&resolvedId>0
+        ?await pokeApiJson("move/"+resolvedId).catch(()=>null):null;
+      const name=localName||(move?localizedName(move):"")||
+        (isBoundless?"Movimiento interno #"+rawId:"Movimiento #"+rawId);
+      return {
+        id:resolvedId||rawId,
+        name,
+        type:move?.type?.name||"",
+        power:move?.power??null,
+        accuracy:move?.accuracy??null,
+        pp:mon.move_pp?.[slot]??move?.pp??"—",
+        ppUps:mon.move_pp_ups?.[slot]??0
       };
     })),
-    Number(mon.ability_id)>0?pokeApiJson("ability/"+Number(mon.ability_id)).catch(()=>null):Promise.resolve(null)
+    !isBoundless&&Number(mon.ability_id)>0
+      ?pokeApiJson("ability/"+Number(mon.ability_id)).catch(()=>null)
+      :Promise.resolve(null)
   ]);
   result.moveDetails=moveDetails;
-  if(mon.compatibility_profile==="boundless-family"){
-    const abilityId=Number(mon.game_ability_id??mon.ability_id);
-    result.ability=BOUNDLESS_VERIFIED_ABILITY_NAMES[abilityId]||"Habilidad interna #"+abilityId;
-    result.item=Number(mon.game_held_item_id??mon.held_item_id)===0
-      ?"Sin objeto":"Objeto interno #"+Number(mon.game_held_item_id??mon.held_item_id);
+  if(isBoundless){
+    const abilityId=Number(mon.game_ability_id??mon.ability_id)||0;
+    const localAbility=boundlessCatalogName("abilities",abilityId);
+    const abilityResolution=mon.ability_resolution;
+    const canUseAbilityApi=!abilityResolution||abilityResolution.resolved;
+    const abilityFallback=(!localAbility&&canUseAbilityApi&&abilityId>0)
+      ?await pokeApiJson("ability/"+Number(abilityResolution?.id??abilityId)).catch(()=>null):null;
+    result.ability=abilityId===0?"Sin habilidad":
+      (localAbility||(abilityFallback?localizedName(abilityFallback):"")||"Habilidad interna #"+abilityId);
+    const itemId=Number(mon.game_held_item_id??mon.held_item_id)||0;
+    result.item=itemId===0?"Sin objeto":
+      (boundlessCatalogName("items",itemId)||await resolveGen5ItemName(itemId,true));
     return result;
   }
   if(abilityData)result.ability=localizedName(abilityData)||abilityData.name;
