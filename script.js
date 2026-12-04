@@ -2668,7 +2668,44 @@ let boundlessSpeciesNamesCache=null;
 let boundlessDexByInternalId=new Map();
 let boundlessTextCatalogCache=null;
 let boundlessTextCatalogPromise=null;
+let boundlessPersonalCatalogCache=null;
+let boundlessPersonalCatalogPromise=null;
 let myPokemonSnapshot=null;
+
+async function loadBoundlessPersonalCatalog(){
+  if(boundlessPersonalCatalogCache)return boundlessPersonalCatalogCache;
+  if(!boundlessPersonalCatalogPromise){
+    boundlessPersonalCatalogPromise=fetch("assets/boundless-personal-imwe.json.gz?v=20261204-pc-stats-1",{cache:"force-cache"})
+      .then(async response=>{
+        if(!response.ok)throw new Error("No se pudo cargar la tabla personal Boundless.");
+        if(typeof DecompressionStream==="undefined")throw new Error("Este navegador no admite la descompresión del catálogo personal.");
+        const stream=new Blob([await response.arrayBuffer()]).stream().pipeThrough(new DecompressionStream("gzip"));
+        return new Response(stream).json();
+      })
+      .then(data=>{
+        if(data?.rom!=="IMWE"||!Array.isArray(data.records)||data.records.length!==1547){
+          throw new Error("La tabla personal Boundless no supera la validación de estructura.");
+        }
+        boundlessPersonalCatalogCache=data;
+        return data;
+      })
+      .catch(error=>{
+        boundlessPersonalCatalogPromise=null;
+        console.warn("No se pudo cargar la tabla personal Boundless:",error);
+        return null;
+      });
+  }
+  return boundlessPersonalCatalogPromise;
+}
+function boundlessPersonalRecord(internalSpeciesId){
+  const id=Number(internalSpeciesId);
+  const record=boundlessPersonalCatalogCache?.records?.[id];
+  if(!record||!Array.isArray(record[0])||record[0].length!==6||record[0].every(v=>Number(v)===0))return null;
+  return {baseStats:record[0].map(Number),growthRate:Number(record[1])};
+}
+function boundlessGrowthRateName(rate){
+  return ({0:"medium-fast",1:"erratic",2:"fluctuating",3:"medium-slow",4:"fast",5:"slow"})[Number(rate)]||"medium-fast";
+}
 
 async function loadBoundlessTextCatalog(){
   if(boundlessTextCatalogCache)return boundlessTextCatalogCache;
