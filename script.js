@@ -6267,7 +6267,7 @@ async function loadTypeLeagueData(options={}){
       return;
     }
     const [profilesResult,matchesResult]=await Promise.all([
-      authClient.from("profiles").select("id,display_name,avatar_url").order("display_name",{ascending:true}),
+      authClient.from("profiles").select("id,display_name,avatar_url,event_role").eq("event_role","player").order("display_name",{ascending:true}),
       authClient.from("typeleague_matches")
         .select("id,participant_a_id,participant_b_id,winner_id,participant_a_pokemon_defeated,participant_b_pokemon_defeated,played_at,notes,created_at")
         .order("played_at",{ascending:false}).order("created_at",{ascending:false})
