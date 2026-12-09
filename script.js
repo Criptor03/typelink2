@@ -2488,18 +2488,42 @@ async function sendCardActivityToDiscord({card,targetId,customMessage,mode,data}
   try{
     const targetProfile=targetId?cardActionTargetProfiles[targetId]:null;
     const targetName=targetProfile?.display_name||"";
-    const imagePath=card.image_path||cardImage(card)||"";
-    const absoluteImagePath=imagePath
-      ?new URL(imagePath,window.location.href).href
-      :"";
+    let imagePath=card.image_path||cardImage(card)||"";
+
+    // Algunas acciones llegan con una instancia de inventario sin la imagen expandida.
+    // Recuperamos la ruta desde el catálogo antes de notificar a Discord.
+    if(!imagePath&&card.card_id){
+      const {data:catalogCard,error:catalogError}=await authClient
+        .from("card_catalog").select("name,rarity,image_path").eq("id",card.card_id).maybeSingle();
+      if(catalogError)console.warn("No se pudo recuperar la imagen de la carta:",catalogError.message);
+      if(catalogCard){
+        imagePath=catalogCard.image_path||"";
+        card={...card,name:card.name||catalogCard.name,rarity:card.rarity||catalogCard.rarity};
+      }
+    }
+
+    let absoluteImagePath="";
+    if(imagePath){
+      try{
+        const parsedImageUrl=new URL(String(imagePath),window.location.href);
+        if(parsedImageUrl.protocol==="https:")absoluteImagePath=parsedImageUrl.href;
+        else console.warn("La imagen de la carta no usa HTTPS; se omitió en Discord.");
+      }catch{
+        console.warn("La ruta de imagen de la carta no es una URL válida:",imagePath);
+      }
+    }else{
+      console.warn("La carta no tiene image_path al preparar el aviso de Discord:",card.card_id||card.slug||card.name);
+    }
+
     const actorName=currentProfile?.display_name||currentAuthUser.user_metadata?.full_name||currentAuthUser.user_metadata?.name||"Entrenador";
     const actionLabel=targetName?"CARTA LANZADA":"CARTA UTILIZADA";
-    await authClient.functions.invoke("discord-card-wall",{
+    const {data:discordData,error:discordError}=await authClient.functions.invoke("discord-card-wall",{
       body:{
         actor_name:actorName,
         actor_discord_id:currentProfile?.discord_id||currentAuthUser.user_metadata?.provider_id||currentAuthUser.user_metadata?.sub||null,
         target_name:targetName||null,
         target_discord_id:targetProfile?.discord_id||null,
+        card_id:card.card_id||null,
         card_name:card.name||"Carta TypeLink",
         rarity:card.rarity||"CARTA TYPELINK",
         image_path:absoluteImagePath||null,
@@ -2507,6 +2531,9 @@ async function sendCardActivityToDiscord({card,targetId,customMessage,mode,data}
         action_label:actionLabel
       }
     });
+    if(discordError)throw discordError;
+    if(discordData?.success===false)throw new Error(discordData.error||"Discord no confirmó el mensaje.");
+    console.info("Aviso de carta enviado a Discord:",{card:card.name,imageAttached:Boolean(absoluteImagePath),messageId:discordData?.message_id||null});
   }catch(error){
     console.warn("No se pudo registrar la carta en Discord:",error?.message||error);
   }
