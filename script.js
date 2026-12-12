@@ -2031,6 +2031,64 @@ function setCardActionTargetProfile(profile){
   setText("cardActionTargetStatus","CONSULTANDO");
 }
 
+
+function trainerPickerAvatar(container,url,name){
+  container.replaceChildren();
+  if(url){
+    const image=document.createElement("img");
+    image.src=url;image.alt="";image.onerror=()=>{container.textContent=initialsForTrainer(name);};
+    container.append(image);
+  }else container.textContent=initialsForTrainer(name);
+}
+
+function refreshCardActionTargetPicker(){
+  const nativeSelect=document.getElementById("cardActionTarget");
+  const picker=document.getElementById("cardActionTargetPicker");
+  const trigger=document.getElementById("cardActionTargetPickerTrigger");
+  const menu=document.getElementById("cardActionTargetPickerMenu");
+  const triggerAvatar=document.getElementById("cardActionTargetPickerAvatar");
+  if(!nativeSelect||!picker||!trigger||!menu||!triggerAvatar)return;
+  nativeSelect.classList.add("card-action-native-select");
+  const selectedOption=nativeSelect.selectedOptions[0];
+  const selectedProfile=cardActionTargetProfiles[nativeSelect.value]||null;
+  setText("cardActionTargetPickerName",selectedOption?.textContent?.trim()||"Selecciona un entrenador");
+  setText("cardActionTargetPickerMeta",selectedProfile?.current_tramo!=null?"TRAMO "+selectedProfile.current_tramo:"ELIGE UN OBJETIVO");
+  trainerPickerAvatar(triggerAvatar,selectedProfile?.avatar_url,selectedProfile?.display_name||selectedOption?.textContent||"?");
+  menu.replaceChildren();
+  [...nativeSelect.options].filter(option=>option.value).forEach(option=>{
+    const profile=cardActionTargetProfiles[option.value]||{};
+    const item=document.createElement("button");
+    item.type="button";item.className="trainer-picker-option";item.setAttribute("role","option");
+    item.setAttribute("aria-selected",String(option.value===nativeSelect.value));
+    item.disabled=option.disabled;
+    const avatar=document.createElement("span");avatar.className="trainer-picker-option-avatar";
+    trainerPickerAvatar(avatar,profile.avatar_url,profile.display_name||option.textContent);
+    const copy=document.createElement("span");copy.className="trainer-picker-option-copy";
+    const name=document.createElement("strong");name.textContent=profile.display_name||option.textContent.trim();
+    const meta=document.createElement("small");
+    meta.textContent=option.disabled?"🏆 CAMPEÓN · NO ADMITE CARTAS":profile.current_tramo!=null?"TRAMO "+profile.current_tramo:"PARTICIPANTE";
+    copy.append(name,meta);
+    const check=document.createElement("span");check.className="trainer-picker-option-check";check.textContent=option.value===nativeSelect.value?"✓":"";
+    item.append(avatar,copy,check);
+    item.addEventListener("click",()=>{
+      if(option.disabled)return;
+      nativeSelect.value=option.value;
+      nativeSelect.dispatchEvent(new Event("change",{bubbles:true}));
+      refreshCardActionTargetPicker();
+      menu.hidden=true;trigger.setAttribute("aria-expanded","false");
+    });
+    menu.append(item);
+  });
+  trigger.onclick=()=>{
+    menu.hidden=!menu.hidden;
+    trigger.setAttribute("aria-expanded",String(!menu.hidden));
+  };
+  trigger.onkeydown=event=>{
+    if(event.key==="Escape"){menu.hidden=true;trigger.setAttribute("aria-expanded","false");}
+  };
+  picker.hidden=!nativeSelect.options.length||nativeSelect.options.length<=1;
+}
+
 function initialsForTrainer(name){
   return String(name||"TL").trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase()||"TL";
 }
@@ -2464,6 +2522,7 @@ async function openCardAction(instanceId,mode){
       }
     }
   }
+  refreshCardActionTargetPicker();
   modal.hidden=false;
   updateCardCooldownUI();
 }
