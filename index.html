@@ -1352,6 +1352,14 @@
       <div class="card-action-target" id="cardActionTargetWrap" hidden>
         <label for="cardActionTarget">ENTRENADOR OBJETIVO</label>
         <select id="cardActionTarget"><option value="">Selecciona un entrenador</option></select>
+        <div class="trainer-picker" id="cardActionTargetPicker">
+          <button class="trainer-picker-trigger" id="cardActionTargetPickerTrigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+            <span class="trainer-picker-trigger-avatar" id="cardActionTargetPickerAvatar">?</span>
+            <span class="trainer-picker-trigger-copy"><strong id="cardActionTargetPickerName">Selecciona un entrenador</strong><small id="cardActionTargetPickerMeta">ELIGE UN OBJETIVO</small></span>
+            <span class="trainer-picker-chevron">⌄</span>
+          </button>
+          <div class="trainer-picker-menu" id="cardActionTargetPickerMenu" role="listbox" aria-label="Entrenadores disponibles" hidden></div>
+        </div>
         <small id="cardActionTargetHint">Elige quién recibirá el efecto o la carta.</small>
       </div>
       <div class="card-action-target" id="cardActionProtectionWrap" hidden>
