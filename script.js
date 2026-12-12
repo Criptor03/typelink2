@@ -2309,6 +2309,7 @@ async function openCardAction(instanceId,mode){
         (profilesResult.data||[]).forEach(profile=>{
           if(profile.id===currentAuthUser.id)return;
           const trainerTramo=progressMap[profile.id]||0;
+          cardActionTargetProfiles[profile.id]={...profile,current_tramo:trainerTramo};
           if(trainerTramo===11||trainerTramo>=13)return;
           const option=document.createElement("option");
           option.value=profile.id;
