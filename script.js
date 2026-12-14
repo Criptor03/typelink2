@@ -1827,77 +1827,118 @@ async function loadPlayers(){
   });
 }
 
+let publicProfileRequest=0;
+
 async function showPublicPlayer(playerId,currentTramo=0){
+  if(!authClient||!playerId)return;
+  const requestId=++publicProfileRequest;
   const modal=document.getElementById("publicProfileModal");
+  if(!modal)return;
   modal.dataset.playerId=playerId;
-  const {data:profile,error}=await authClient.from("profiles")
-    .select("id,display_name,avatar_url,discord_id,created_at,event_role,coach_id").eq("id",playerId).single();
-  if(error||!profile){notify("No pudimos abrir este perfil.");return;}
-  setText("publicPlayerName",profile.display_name||"Entrenador");
-  setText("publicPlayerJoined","Entrenador desde "+formatDate(profile.created_at));
-  applyAvatar(document.getElementById("publicPlayerAvatar"),profile.avatar_url,(profile.display_name||"TL").slice(0,2).toUpperCase());
 
+  // Mostrar el perfil inmediatamente; los datos se completan en segundo plano.
+  const loadingMessage="Cargando…";
+  setText("publicPlayerName",loadingMessage);
+  setText("publicPlayerJoined","Cargando información del entrenador");
+  setText("publicPlayerCardCount","CARGANDO");
+  setText("publicPlayerIncomingCount","CARGANDO");
+  setText("publicPlayerTypesCount","CARGANDO");
+  setText("publicPlayerTramo","CARGANDO TRAMO…");
+  const cardsContainer=document.getElementById("publicPlayerCards");
+  const incomingContainer=document.getElementById("publicPlayerIncomingCards");
+  const typesContainer=document.getElementById("publicPlayerTypes");
+  if(cardsContainer){cardsContainer.replaceChildren();const el=document.createElement("div");el.className="deck-empty";el.textContent="Cargando cartas…";cardsContainer.append(el);}
+  if(incomingContainer){incomingContainer.replaceChildren();const el=document.createElement("div");el.className="deck-empty";el.textContent="Cargando historial…";incomingContainer.append(el);}
+  if(typesContainer){typesContainer.replaceChildren();const el=document.createElement("div");el.className="deck-empty";el.textContent="Cargando tipos…";typesContainer.append(el);}
   const coachBadge=document.getElementById("publicPlayerCoachBadge");
-  const coachAvatar=document.getElementById("publicPlayerCoachAvatar");
-  const coachName=document.getElementById("publicPlayerCoachName");
   if(coachBadge)coachBadge.hidden=true;
-  if(profile.event_role==="player"&&profile.coach_id){
-    const {data:coach,error:coachError}=await authClient.from("profiles")
-      .select("id,display_name,avatar_url,event_role")
-      .eq("id",profile.coach_id).eq("event_role","coach").maybeSingle();
-    if(coachError)console.warn("No se pudo cargar el coach del jugador:",coachError.message);
-    if(coach&&coachBadge){
-      coachBadge.hidden=false;
-      if(coachName)coachName.textContent=coach.display_name||"Coach";
-      if(coachAvatar)applyAvatar(coachAvatar,coach.avatar_url,initials(coach.display_name||"Coach"));
-    }
-  }
-
-  const [cardsResult,typesResult,incomingResult]=await Promise.all([
-    authClient.from("player_cards")
-      .select("id,card_id,source,tramo_number,status,remaining_uses,obtained_at,card_catalog(id,name,category,rarity,description,image_path,uses_per_card,target_scope,disposition,counts_toward_normal_limit)")
-      .eq("owner_id",playerId).eq("status","available").gt("remaining_uses",0).order("obtained_at",{ascending:true}),
-    authClient.from("player_type_status").select("type_slug,is_enabled").eq("owner_id",playerId),
-    authClient.rpc("get_trainer_incoming_cards",{p_trainer_id:playerId})
-  ]);
-  if(cardsResult.error){notify("No pudimos cargar la baraja pública.");return;}
-
-  const container=document.getElementById("publicPlayerCards");container.replaceChildren();
-  const items=(cardsResult.data||[]).map(mapInventoryRow)
-    .filter(item=>item&&item.status==="available"&&Number(item.remaining_uses)>0);
-  setText("publicPlayerCardCount",items.length+" CARTAS");
-  if(!items.length){
-    const empty=document.createElement("div");empty.className="deck-empty";empty.textContent="Sin cartas todavía.";container.append(empty);
-  }else{
-    items.forEach((item,index)=>{
-      const cardItem=createDeckItem(item,index,item.category==="tramo");
-      cardItem.classList.add("public-profile-card-clickable");
-      cardItem.setAttribute("role","button");
-      cardItem.setAttribute("tabindex","0");
-      cardItem.setAttribute("aria-label","Ver información de "+(item.name||"carta"));
-      cardItem.dataset.cardPreviewImage=item.image_path||"";
-      cardItem.dataset.cardPreviewName=item.name||"Carta TypeLink";
-      cardItem.dataset.cardPreviewRarity=item.rarity||"CARTA TYPELINK";
-      cardItem.dataset.cardPreviewDescription=item.description||"Sin descripción disponible.";
-      container.append(cardItem);
-    });
-  }
-
-  renderPublicPlayerTypes(typesResult.data||[],typesResult.error);
-  renderPublicIncomingCards(incomingResult.data||[],incomingResult.error);
   const pokemonSection=document.getElementById("publicPlayerPokemonSection");
   const pokemonCta=document.querySelector(".public-profile-pokemon-cta");
   if(pokemonSection)pokemonSection.hidden=true;
   if(pokemonCta)pokemonCta.classList.remove("is-open");
-  await showPublicPokemonSnapshot(playerId);
-  bindPublicPokemonViewer();
+  modal.hidden=false;
+
+  const profilePromise=authClient.from("profiles")
+    .select("id,display_name,avatar_url,discord_id,created_at,event_role,coach_id")
+    .eq("id",playerId).single();
+  const cardsPromise=authClient.from("player_cards")
+    .select("id,card_id,source,tramo_number,status,remaining_uses,obtained_at,card_catalog(id,name,category,rarity,description,image_path,uses_per_card,target_scope,disposition,counts_toward_normal_limit)")
+    .eq("owner_id",playerId).eq("status","available").gt("remaining_uses",0).order("obtained_at",{ascending:true});
+  const typesPromise=authClient.from("player_type_status")
+    .select("type_slug,is_enabled").eq("owner_id",playerId);
+  const incomingPromise=authClient.rpc("get_trainer_incoming_cards",{p_trainer_id:playerId});
+  const pokemonPromise=showPublicPokemonSnapshot(playerId,requestId).then(()=>bindPublicPokemonViewer());
+
+  const [profileResult,cardsResult,typesResult,incomingResult]=await Promise.all([
+    profilePromise,cardsPromise,typesPromise,incomingPromise
+  ]);
+  if(requestId!==publicProfileRequest||modal.dataset.playerId!==playerId)return;
+
+  const {data:profile,error:profileError}=profileResult;
+  if(profileError||!profile){
+    notify("No pudimos cargar la información de este perfil.");
+    return;
+  }
+  setText("publicPlayerName",profile.display_name||"Entrenador");
+  setText("publicPlayerJoined","Entrenador desde "+formatDate(profile.created_at));
+  applyAvatar(document.getElementById("publicPlayerAvatar"),profile.avatar_url,(profile.display_name||"TL").slice(0,2).toUpperCase());
+
+  // El coach es información secundaria: no bloquea la apertura ni el resto del perfil.
+  if(profile.event_role==="player"&&profile.coach_id){
+    void authClient.from("profiles")
+      .select("id,display_name,avatar_url,event_role")
+      .eq("id",profile.coach_id).eq("event_role","coach").maybeSingle()
+      .then(({data:coach,error:coachError})=>{
+        if(requestId!==publicProfileRequest||modal.dataset.playerId!==playerId)return;
+        if(coachError)console.warn("No se pudo cargar el coach del jugador:",coachError.message);
+        if(coach&&coachBadge){
+          coachBadge.hidden=false;
+          const coachName=document.getElementById("publicPlayerCoachName");
+          const coachAvatar=document.getElementById("publicPlayerCoachAvatar");
+          if(coachName)coachName.textContent=coach.display_name||"Coach";
+          if(coachAvatar)applyAvatar(coachAvatar,coach.avatar_url,initials(coach.display_name||"Coach"));
+        }
+      })
+      .catch(error=>console.warn("No se pudo cargar el coach del jugador:",error?.message||error));
+  }
+
+  if(cardsResult.error){
+    console.error("No se pudo cargar la baraja pública:",cardsResult.error.message);
+    setText("publicPlayerCardCount","NO DISPONIBLE");
+    if(cardsContainer){cardsContainer.replaceChildren();const el=document.createElement("div");el.className="deck-empty";el.textContent="No se pudo cargar la baraja pública.";cardsContainer.append(el);}
+  }else{
+    const container=document.getElementById("publicPlayerCards");
+    container.replaceChildren();
+    const items=(cardsResult.data||[]).map(mapInventoryRow)
+      .filter(item=>item&&item.status==="available"&&Number(item.remaining_uses)>0);
+    setText("publicPlayerCardCount",items.length+" CARTAS");
+    if(!items.length){
+      const empty=document.createElement("div");empty.className="deck-empty";empty.textContent="Sin cartas todavía.";container.append(empty);
+    }else{
+      items.forEach((item,index)=>{
+        const cardItem=createDeckItem(item,index,item.category==="tramo");
+        cardItem.classList.add("public-profile-card-clickable");
+        cardItem.setAttribute("role","button");
+        cardItem.setAttribute("tabindex","0");
+        cardItem.setAttribute("aria-label","Ver información de "+(item.name||"carta"));
+        cardItem.dataset.cardPreviewImage=item.image_path||"";
+        cardItem.dataset.cardPreviewName=item.name||"Carta TypeLink";
+        cardItem.dataset.cardPreviewRarity=item.rarity||"CARTA TYPELINK";
+        cardItem.dataset.cardPreviewDescription=item.description||"Sin descripción disponible.";
+        container.append(cardItem);
+      });
+    }
+  }
+
+  renderPublicPlayerTypes(typesResult.data||[],typesResult.error);
+  renderPublicIncomingCards(incomingResult.data||[],incomingResult.error);
   const profileTramo=Math.max(0,Number(currentTramo)||0);
   const profileChampion=profileTramo===11||profileTramo>=13;
   const tramoLabel=profileChampion
     ?"🏆 CAMPEÓN POKÉMON · TRAMO "+profileTramo+" / 13"
     :"TRAMO ACTUAL · "+profileTramo+" / 13";
   setText("publicPlayerTramo",tramoLabel);
-  modal.hidden=false;
+  await pokemonPromise;
 }
 
 function renderPublicIncomingCards(rows,error){
@@ -1988,6 +2029,7 @@ function renderPublicPlayerTypes(rows,error){
   setText("publicPlayerTypesCount",enabledCount+" / "+POKEMON_TYPES.length+" DISPONIBLES");
 }
 function closePublicPlayer(){
+  publicProfileRequest++;
   const modal=document.getElementById("publicProfileModal");
   modal.hidden=true;
   delete modal.dataset.playerId;
@@ -3529,13 +3571,18 @@ function bindPublicPokemonViewer(){
     });
   });
 }
-async function showPublicPokemonSnapshot(playerId){
+async function showPublicPokemonSnapshot(playerId,requestId=null){
   const partyContainer=document.getElementById("publicPlayerPokemonParty");
   const boxesContainer=document.getElementById("publicPlayerPokemonBoxes");
   if(!partyContainer||!boxesContainer)return;
+  const isCurrent=()=>requestId===null||(
+    requestId===publicProfileRequest&&
+    document.getElementById("publicProfileModal")?.dataset.playerId===playerId
+  );
   const {data,error}=await authClient.from("player_save_snapshots")
     .select("game_title,save_format,party,boxes,synced_at,updated_at")
     .eq("player_id",playerId).maybeSingle();
+  if(!isCurrent())return;
   if(error){
     console.error("No se pudo cargar el equipo Pokémon del entrenador:",error.message);
     renderPokemonParty(partyContainer,[],"No se pudo consultar su partida.");
@@ -3552,6 +3599,7 @@ async function showPublicPokemonSnapshot(playerId){
     return;
   }
   await loadPokemonNamesEs();
+  if(!isCurrent())return;
   renderPokemonParty(partyContainer,data.party,"Su equipo está vacío.");
   renderPokemonBoxes(boxesContainer,data.boxes);
   const occupied=Number(data.boxes?.reduce((sum,box)=>sum+(box.slots||[]).filter(Boolean).length,0)||0);
