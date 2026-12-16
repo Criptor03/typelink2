@@ -1760,7 +1760,8 @@ async function loadPlayers(){
       .eq("status","available")
       .gt("remaining_uses",0),
     authClient.rpc("get_public_trainer_progress"),
-    authClient.from("player_save_snapshots").select("player_id,synced_at")
+    authClient.from("player_save_snapshots").select("player_id,synced_at"),
+    authClient.from("event_settings").select("max_tramo").eq("singleton",true).maybeSingle()
   ]);
   // Count every usable card copy together: normal, tramo and fiesta.
   // Spent copies remain in the database/history but never inflate the public count.
@@ -1771,6 +1772,10 @@ async function loadPlayers(){
   });
   if(cardsResult.error)console.warn("No se pudieron cargar los contadores de cartas:",cardsResult.error.message);
   if(progressResult.error)console.warn("No se pudo consultar el tramo de los participantes:",progressResult.error.message);
+  if(settingsResult.error)console.warn("No se pudo consultar el tramo máximo:",settingsResult.error.message);
+  if(!settingsResult.error&&settingsResult.data){
+    maxEventTramo=Math.max(1,Number(settingsResult.data.max_tramo)||5);
+  }
   const currentTramos=Object.create(null);
   (progressResult.data||[]).forEach(row=>{
     currentTramos[row.trainer_id]=Math.max(0,Number(row.current_tramo)||0);
@@ -1788,9 +1793,10 @@ async function loadPlayers(){
     const displayName=profile.display_name||"Entrenador";
     const trainerTramo=currentTramos[profile.id]||0;
     const isChampion=trainerTramo===11||trainerTramo>=13;
+    const isMaxTramoProtected=trainerTramo>=maxEventTramo;
     const card=document.createElement("button");
     card.type="button";
-    card.className="player-directory-card"+(isChampion?" is-champion":"");
+    card.className="player-directory-card"+(isChampion?" is-champion":"")+(isMaxTramoProtected?" is-max-tramo-protected":"");
     card.setAttribute("aria-label","Abrir perfil de "+displayName);
     const avatar=document.createElement("div");avatar.className="player-directory-avatar";
     applyAvatar(avatar,profile.avatar_url,displayName.slice(0,2).toUpperCase());
@@ -1798,10 +1804,10 @@ async function loadPlayers(){
     const name=document.createElement("strong");name.textContent=displayName;
     const since=document.createElement("small");since.textContent="Desde "+formatDate(profile.created_at);
     const tramoBadge=document.createElement("small");
-    tramoBadge.className="player-current-tramo"+(isChampion?" is-champion":"");
+    tramoBadge.className="player-current-tramo"+(isChampion?" is-champion":"")+(isMaxTramoProtected?" is-max-tramo-protected":"");
     tramoBadge.textContent=isChampion
       ?"🏆 CAMPEÓN POKÉMON · "+(trainerTramo===11?"TRAMO 11 / 13":"TRAMO 13 / 13")
-      :"TRAMO ACTUAL · "+trainerTramo+" / 13"+(trainerTramo===0?" · SIN INICIAR":"");
+      :"TRAMO ACTUAL · "+trainerTramo+" / "+maxEventTramo+(trainerTramo===0?" · SIN INICIAR":"")+(isMaxTramoProtected?" · 🔒 PROTEGIDO":"");
     info.append(name,since,tramoBadge);
     const stats=document.createElement("div");stats.className="player-directory-stats";
     const totalCards=document.createElement("span");totalCards.className="player-directory-card-total";
