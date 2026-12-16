@@ -2519,18 +2519,22 @@ async function openCardAction(instanceId,mode){
       targetSelect.append(prompt);
       if(card.target_scope==="opponent"||mode==="transfer")prompt.disabled=true;
       try{
-        const [profilesResult,progressResult]=await Promise.all([
+        const [profilesResult,progressResult,settingsResult]=await Promise.all([
           authClient.from("profiles")
             .select("id,display_name,avatar_url,discord_id,event_role")
             .eq("event_role","player")
             .order("display_name",{ascending:true}),
-          authClient.rpc("get_public_trainer_progress")
+          authClient.from("player_tramo_progress").select("owner_id,current_tramo"),
+          authClient.from("event_settings").select("max_tramo").eq("singleton",true).single()
         ]);
         if(profilesResult.error)throw profilesResult.error;
-        if(progressResult.error)console.warn("No se pudo consultar el tramo de los objetivos:",progressResult.error.message);
+        if(progressResult.error)throw progressResult.error;
+        if(settingsResult.error)throw settingsResult.error;
+        const configuredMaxTramo=Math.max(1,Number(settingsResult.data?.max_tramo)||5);
+        maxEventTramo=configuredMaxTramo;
         const progressMap=Object.create(null);
         (progressResult.data||[]).forEach(row=>{
-          progressMap[row.trainer_id]=Math.max(0,Number(row.current_tramo)||0);
+          progressMap[row.owner_id]=Math.max(0,Number(row.current_tramo)||0);
         });
         (profilesResult.data||[]).forEach(profile=>{
           const trainerTramo=progressMap[profile.id]||0;
@@ -2538,12 +2542,15 @@ async function openCardAction(instanceId,mode){
           cardActionTargetProfiles[profile.id]=enrichedProfile;
           if(profile.id===currentAuthUser.id)return;
           const isChampion=mode==="use"&&(trainerTramo===11||trainerTramo>=13);
+          const isProtectedByMax=mode==="use"&&trainerTramo>=configuredMaxTramo;
           const option=document.createElement("option");
           option.value=profile.id;
-          option.disabled=isChampion;
+          option.disabled=isChampion||isProtectedByMax;
           option.textContent=isChampion
             ?(profile.display_name||"Entrenador")+" · 🏆 CAMPEÓN (NO ADMITE CARTAS)"
-            :(profile.display_name||"Entrenador");
+            :isProtectedByMax
+              ?(profile.display_name||"Entrenador")+" · 🔒 PROTEGIDO (TRAMO MÁXIMO)"
+              :(profile.display_name||"Entrenador");
           targetSelect.append(option);
         });
         targetSelect.onchange=()=>{
@@ -2566,7 +2573,7 @@ async function openCardAction(instanceId,mode){
             setCardActionTargetProfile(null);
             if(card.target_scope==="opponent"||mode==="transfer"){
               confirmButton.disabled=true;
-              feedback.textContent="No hay entrenadores disponibles para recibir esta carta. Los campeones no pueden ser objetivo.";
+              feedback.textContent="No hay entrenadores disponibles para recibir esta carta. Los entrenadores que alcanzaron el límite máximo y los campeones están protegidos.";
             }
           }
         }
