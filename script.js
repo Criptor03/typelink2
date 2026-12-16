@@ -6118,7 +6118,7 @@ async function saveAdminProgressionSettings(){
     if(error)throw error;
     if(!data?.settings)throw new Error("El servidor no confirmó la nueva configuración.");
     renderAdminProgressionSettings(data);
-    setText("adminProgressionSaveStatus","Reglas guardadas. Se aplican en el próximo avance.");
+    setText("adminProgressionSaveStatus","Reglas guardadas. El límite máximo se aplica inmediatamente; los demás parámetros, en el próximo avance.");
     notify("Progresión del evento actualizada.");
     await loadCloudInventory();
   }catch(error){
