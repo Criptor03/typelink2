@@ -2524,7 +2524,7 @@ async function openCardAction(instanceId,mode){
             .select("id,display_name,avatar_url,discord_id,event_role")
             .eq("event_role","player")
             .order("display_name",{ascending:true}),
-          authClient.from("player_tramo_progress").select("owner_id,current_tramo"),
+          authClient.rpc("get_public_trainer_progress"),
           authClient.from("event_settings").select("max_tramo").eq("singleton",true).single()
         ]);
         if(profilesResult.error)throw profilesResult.error;
@@ -2534,7 +2534,7 @@ async function openCardAction(instanceId,mode){
         maxEventTramo=configuredMaxTramo;
         const progressMap=Object.create(null);
         (progressResult.data||[]).forEach(row=>{
-          progressMap[row.owner_id]=Math.max(0,Number(row.current_tramo)||0);
+          progressMap[row.trainer_id]=Math.max(0,Number(row.current_tramo)||0);
         });
         (profilesResult.data||[]).forEach(profile=>{
           const trainerTramo=progressMap[profile.id]||0;
