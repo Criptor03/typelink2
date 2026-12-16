@@ -6048,12 +6048,15 @@ function renderAdminProgressionSettings(data){
   const normalLimit=Number(settings.normal_card_limit||5);
   const cardsPer=Number(settings.cards_per_tramo||2);
   const spinsPer=Number(settings.normal_spins_per_tramo||3);
+  const maxTramo=Number(settings.max_tramo||5);
+  document.getElementById("adminProgressionMaxTramo").value=String(maxTramo);
   document.getElementById("adminProgressionNormalLimit").value=String(normalLimit);
   document.getElementById("adminProgressionCardsPerTramo").value=String(cardsPer);
   document.getElementById("adminProgressionSpinsPerTramo").value=String(spinsPer);
   setText("adminProgressionCurrentLimit",normalLimit);
   setText("adminProgressionCurrentCards",cardsPer);
   setText("adminProgressionCurrentSpins",spinsPer);
+  setText("adminProgressionCurrentMaxTramo",maxTramo);
   setText("adminProgressionActiveCardsCount",Number(cards.active_count||0)+" CARTAS ACTIVAS · "+Number(cards.total_count||0)+" EN CATÁLOGO");
   const list=document.getElementById("adminProgressionActiveCardsList");
   list.replaceChildren();
@@ -6094,6 +6097,8 @@ async function saveAdminProgressionSettings(){
   const normalLimit=Number(document.getElementById("adminProgressionNormalLimit").value);
   const cardsPer=Number(document.getElementById("adminProgressionCardsPerTramo").value);
   const spinsPer=Number(document.getElementById("adminProgressionSpinsPerTramo").value);
+  const maxTramo=Number(document.getElementById("adminProgressionMaxTramo").value);
+  if(!Number.isInteger(maxTramo)||maxTramo<1||maxTramo>999){setText("adminProgressionSaveStatus","El límite máximo debe ser un tramo entero entre 1 y 999.");return;}
   if(!Number.isInteger(normalLimit)||normalLimit<1||normalLimit>20){setText("adminProgressionSaveStatus","El límite de baraja debe ser un entero entre 1 y 20.");return;}
   if(!Number.isInteger(cardsPer)||cardsPer<1||cardsPer>10){setText("adminProgressionSaveStatus","Las cartas por tramo deben ser un entero entre 1 y 10.");return;}
   if(!Number.isInteger(spinsPer)||spinsPer<1||spinsPer>20){setText("adminProgressionSaveStatus","Los giros por avance deben ser un entero entre 1 y 20.");return;}
@@ -6102,7 +6107,7 @@ async function saveAdminProgressionSettings(){
   setText("adminProgressionSaveStatus","Guardando reglas...");
   try{
     const {data,error}=await authClient.rpc("admin_save_event_progression_settings",{
-      p_normal_card_limit:normalLimit,p_cards_per_tramo:cardsPer,p_normal_spins_per_tramo:spinsPer
+      p_normal_card_limit:normalLimit,p_cards_per_tramo:cardsPer,p_normal_spins_per_tramo:spinsPer,p_max_tramo:maxTramo
     });
     if(error)throw error;
     if(!data?.settings)throw new Error("El servidor no confirmó la nueva configuración.");
