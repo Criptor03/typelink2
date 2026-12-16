@@ -1012,6 +1012,7 @@
               <article class="panel"><span class="eyebrow">LÍMITE DE BARAJA NORMAL</span><strong id="adminProgressionCurrentLimit">5</strong><small>Cartas normales por entrenador.</small></article>
               <article class="panel"><span class="eyebrow">CARTAS POR AVANCE</span><strong id="adminProgressionCurrentCards">2</strong><small>Cartas por avance.</small></article>
               <article class="panel"><span class="eyebrow">GIROS POR AVANCE</span><strong id="adminProgressionCurrentSpins">3</strong><small>Giros por entrenador.</small></article>
+              <article class="panel"><span class="eyebrow">LÍMITE MÁXIMO</span><strong id="adminProgressionCurrentMaxTramo">5</strong><small>Último tramo permitido.</small></article>
             </div>
             <section class="admin-progression-editor panel">
               <div class="admin-platform-panel-heading">
@@ -1031,13 +1032,17 @@
                   <input id="adminProgressionSpinsPerTramo" type="number" min="1" max="20" step="1" value="3" required>
                   <small>Entre 1 y 20. Requiere espacios libres.</small>
                 </label>
+                <label class="admin-progression-field">LÍMITE MÁXIMO DE TRAMO
+                  <input id="adminProgressionMaxTramo" type="number" min="1" max="999" step="1" value="5" required>
+                  <small>Nadie podrá avanzar por encima de este tramo. Quienes lo alcancen no podrán recibir cartas de otros jugadores.</small>
+                </label>
               </div>
               <div class="admin-progression-catalog">
                 <div><span class="eyebrow">CATÁLOGO DE CARTAS DE TRAMO</span><strong id="adminProgressionActiveCardsCount">2 CARTAS ACTIVAS</strong></div>
                 <div id="adminProgressionActiveCardsList" class="admin-progression-card-list"><span class="admin-progression-card-chip">Cargando catálogo...</span></div>
                 <small id="adminProgressionCatalogHint">Gestiona estas cartas desde el Catálogo.</small>
               </div>
-              <div class="admin-progression-warning"><b>IMPORTANTE</b><span>No afecta el progreso actual. Rige desde el próximo avance.</span></div>
+              <div class="admin-progression-warning"><b>IMPORTANTE</b><span>El límite máximo se aplica inmediatamente. Los demás parámetros rigen desde el próximo avance.</span></div>
               <div class="admin-progression-save-row">
                 <span id="adminProgressionSaveStatus" role="status">Sin guardar.</span>
                 <button class="primary-button" type="button" id="adminProgressionSave">GUARDAR REGLAS ↗</button>
@@ -1411,7 +1416,7 @@
   <script src="supabase-config.js"></script>
   <script src="src/typelink-compatibility.js?v=20261204-pc-stats-1"></script>
   <script src="src/gen5-save-parser.js?v=20261204-pc-stats-1"></script>
-  <script src="script.js?v=20261214-public-profile-fast-open-v1"></script>
+  <script src="script.js?v=20261215-event-max-tramo-v1"></script>
   <div class="coach-assignment-modal" id="coachAssignmentModal" hidden>
     <div class="coach-assignment-backdrop" data-close-coach-modal></div>
     <section class="coach-assignment-dialog" role="dialog" aria-modal="true" aria-labelledby="coachAssignmentModalTitle">
