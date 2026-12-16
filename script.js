@@ -1754,7 +1754,7 @@ async function loadPlayers(){
     });
   }
 
-  const [cardsResult,progressResult,snapshotResult]=await Promise.all([
+  const [cardsResult,progressResult,snapshotResult,settingsResult]=await Promise.all([
     authClient.from("player_cards")
       .select("owner_id,status,remaining_uses")
       .eq("status","available")
