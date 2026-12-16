@@ -68,6 +68,7 @@ let notificationChannel = null;
 let pokemonChannel = null;
 let notificationCache = [];
 let currentTramo = 0;
+let maxEventTramo = 5;
 let tramoSpinsRemaining = 0;
 let bonusTramoSpinsRemaining = 0;
 let rouletteAccessByPool = {legendary:0,fiesta:0};
@@ -1227,7 +1228,7 @@ async function loadCardEngineConfig(){
   const [rulesResult,effectsResult,settingsResult,playerEffectsResult,progressResult]=await Promise.all([
     authClient.from("card_evolution_rules").select("id,slug,name,description,source_card_id,result_card_id,same_tramo_only,trigger_type").eq("is_active",true).eq("trigger_type","manual"),
     authClient.from("card_effects").select("id,card_id,effect_key,operation,effect_value,parameters,duration_type,duration_value,duration_unit").eq("is_active",true),
-    authClient.from("event_settings").select("normal_card_limit,current_tramo,cards_per_tramo,normal_spins_per_tramo").eq("singleton",true).single(),
+    authClient.from("event_settings").select("normal_card_limit,current_tramo,cards_per_tramo,normal_spins_per_tramo,max_tramo").eq("singleton",true).single(),
     authClient.from("player_effects").select("effect_value,expires_at,expires_after_tramo")
       .eq("owner_id",currentAuthUser.id).eq("effect_key","normal_card_limit").eq("operation","add").eq("status","active"),
     authClient.from("player_tramo_progress").select("current_tramo,spins_remaining,bonus_spins_remaining")
@@ -1243,6 +1244,7 @@ async function loadCardEngineConfig(){
   tramoSpinsRemaining=Number(progress.spins_remaining)||0;
   bonusTramoSpinsRemaining=Number(progress.bonus_spins_remaining)||0;
   if(!settingsResult.error&&settingsResult.data){
+    maxEventTramo=Math.max(1,Number(settingsResult.data.max_tramo)||5);
     const base=Number(settingsResult.data.normal_card_limit)||5;
     const bonus=(playerEffectsResult.data||[]).reduce((sum,effect)=>{
       const timeOk=!effect.expires_at||new Date(effect.expires_at).getTime()>Date.now();
@@ -1253,6 +1255,7 @@ async function loadCardEngineConfig(){
     cardsPerTramo=Math.max(1,Number(settingsResult.data.cards_per_tramo)||2);
     normalSpinsPerTramo=Math.max(1,Number(settingsResult.data.normal_spins_per_tramo)||3);
   }else{
+    maxEventTramo=5;
     normalCardLimit=5;
     cardsPerTramo=2;
     normalSpinsPerTramo=3;
@@ -2108,7 +2111,8 @@ function refreshCardActionTargetPicker(){
     const copy=document.createElement("span");copy.className="trainer-picker-option-copy";
     const name=document.createElement("strong");name.textContent=profile.display_name||option.textContent.trim();
     const meta=document.createElement("small");
-    meta.textContent=option.disabled?"🏆 CAMPEÓN · NO ADMITE CARTAS":profile.current_tramo!=null?"TRAMO "+profile.current_tramo:"PARTICIPANTE";
+    const protectedByCap=profile.current_tramo!=null&&Number(profile.current_tramo)>=maxEventTramo;
+    meta.textContent=option.disabled?(protectedByCap?"🔒 TRAMO MÁXIMO · PROTEGIDO":"🏆 CAMPEÓN · NO ADMITE CARTAS"):profile.current_tramo!=null?"TRAMO "+profile.current_tramo:"PARTICIPANTE";
     copy.append(name,meta);
     const check=document.createElement("span");check.className="trainer-picker-option-check";check.textContent=option.value===nativeSelect.value?"✓":"";
     item.append(avatar,copy,check);
@@ -2356,6 +2360,7 @@ async function openCardAction(instanceId,mode){
           const option=document.createElement("option");
           option.value=profile.id;
           option.textContent=profile.display_name||"Entrenador";
+          if(trainerTramo>=maxEventTramo){option.disabled=true;option.textContent+=" · TRAMO MÁXIMO";}
           targetSelect.append(option);
         });
         targetSelect.onchange=()=>{
@@ -6049,6 +6054,7 @@ function renderAdminProgressionSettings(data){
   const cardsPer=Number(settings.cards_per_tramo||2);
   const spinsPer=Number(settings.normal_spins_per_tramo||3);
   const maxTramo=Number(settings.max_tramo||5);
+  maxEventTramo=maxTramo;
   document.getElementById("adminProgressionMaxTramo").value=String(maxTramo);
   document.getElementById("adminProgressionNormalLimit").value=String(normalLimit);
   document.getElementById("adminProgressionCardsPerTramo").value=String(cardsPer);
