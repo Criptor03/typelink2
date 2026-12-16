@@ -3532,6 +3532,17 @@ button:disabled{cursor:not-allowed}
 .player-directory-card.is-champion .player-directory-info strong{
   color:#f3e8c5;
 }
+.player-directory-card.is-max-tramo-protected{
+  border-color:#b89442;
+  background:linear-gradient(120deg,#3b321f,#252a2a 78%);
+  box-shadow:inset 3px 0 0 #d4ad4e,0 0 0 1px rgba(212,173,78,.12);
+}
+.player-directory-card.is-max-tramo-protected .player-directory-info strong{
+  color:#f4e3b4;
+}
+.player-current-tramo.is-max-tramo-protected{
+  color:#e4bd5b!important;
+}
 .public-player-tramo{
   display:block;
   margin-top:6px;
