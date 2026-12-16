@@ -2542,7 +2542,7 @@ async function openCardAction(instanceId,mode){
           cardActionTargetProfiles[profile.id]=enrichedProfile;
           if(profile.id===currentAuthUser.id)return;
           const isChampion=mode==="use"&&(trainerTramo===11||trainerTramo>=13);
-          const isProtectedByMax=mode==="use"&&trainerTramo>=configuredMaxTramo;
+          const isProtectedByMax=trainerTramo>=configuredMaxTramo;
           const option=document.createElement("option");
           option.value=profile.id;
           option.disabled=isChampion||isProtectedByMax;
