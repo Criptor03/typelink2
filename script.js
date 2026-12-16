@@ -1807,7 +1807,7 @@ async function loadPlayers(){
     tramoBadge.className="player-current-tramo"+(isChampion?" is-champion":"")+(isMaxTramoProtected?" is-max-tramo-protected":"");
     tramoBadge.textContent=isChampion
       ?"🏆 CAMPEÓN POKÉMON · "+(trainerTramo===11?"TRAMO 11 / 13":"TRAMO 13 / 13")
-      :"TRAMO ACTUAL · "+trainerTramo+" / "+maxEventTramo+(trainerTramo===0?" · SIN INICIAR":"")+(isMaxTramoProtected?" · 🔒 PROTEGIDO":"");
+      :"TRAMO ACTUAL · "+trainerTramo+" / 13"+(trainerTramo===0?" · SIN INICIAR":"")+(isMaxTramoProtected?" · 🔒 PROTEGIDO":"");
     info.append(name,since,tramoBadge);
     const stats=document.createElement("div");stats.className="player-directory-stats";
     const totalCards=document.createElement("span");totalCards.className="player-directory-card-total";
